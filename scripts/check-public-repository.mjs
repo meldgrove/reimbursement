@@ -15,6 +15,8 @@ const PUBLIC_HOSTS = new Set([
   "dejavu-fonts.github.io",
   "paulmillr.com",
   "docs.kernel.org",
+  "www.gnu.org",
+  "fsf.org",
   "www.apache.org",
   "admin.googleapis.com",
   "api.hubapi.com",
