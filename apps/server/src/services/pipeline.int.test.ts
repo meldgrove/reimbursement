@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { translate } from "@reimbursements/shared/i18n";
+import { translate } from "@reimbursement/shared/i18n";
 import { config } from "../config";
 import { TEST_EMAIL } from "../test/helpers";
 import { PAYMENT_TIMING } from "../constants";

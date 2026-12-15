@@ -10,7 +10,7 @@ afterEach(() => {
 describe("error reporting in the web app", () => {
   it("starts the SDK without its console warnings", async () => {
     const meta = document.createElement("meta");
-    meta.name = "reimbursements-error-reporting";
+    meta.name = "reimbursement-error-reporting";
     meta.content = JSON.stringify({
       dsn: "http://public@127.0.0.1:9/1",
       environment: "test",

@@ -47,7 +47,7 @@ RUN node apps/server/native/sandbox/build.mjs
 FROM base AS prod-deps
 # npm keeps a package under apps/server/node_modules when the lock file puts it
 # there; the folder exists either way, for the copy below.
-RUN npm ci --omit=dev --workspace @reimbursements/server --include-workspace-root=false --no-audit --no-fund \
+RUN npm ci --omit=dev --workspace @reimbursement/server --include-workspace-root=false --no-audit --no-fund \
     && mkdir -p apps/server/node_modules
 
 FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runtime

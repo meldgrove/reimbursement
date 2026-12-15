@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { translate } from "@reimbursements/shared/i18n";
+import { translate } from "@reimbursement/shared/i18n";
 import { FORM_EDITOR, TEMPLATE_ADMIN } from "../../auth/roles";
 import { overrideConfigForTests } from "../../config";
 import { getDb } from "../../db/client";
@@ -418,7 +418,7 @@ describe("the test email", () => {
     const outbox = path.join(storageDirectory(), "outbox");
     const [file] = readdirSync(outbox);
     expect(readFileSync(path.join(outbox, file!), "utf8")).toContain(
-      "Test email from Meldgrove Reimbursements",
+      "Test email from Meldgrove Reimbursement",
     );
     expect((await request("GET", TEST_URL, { user: admin })).status).toBe(405);
   });

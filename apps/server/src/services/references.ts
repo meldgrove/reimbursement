@@ -1,6 +1,6 @@
 /** Allocate readable references once, within the claim's acceptance transaction. */
 import { eq, sql } from "drizzle-orm";
-import { zonedParts } from "@reimbursements/shared/dates";
+import { zonedParts } from "@reimbursement/shared/dates";
 import { claimReferenceCounters } from "../db/schema";
 import { atomic, q } from "../db/tx";
 import { applied } from "../i18n";

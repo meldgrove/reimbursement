@@ -14,7 +14,7 @@ import type {
   TemplateChoice,
   TemplateDetail,
   TemplateRow,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { api } from "@/lib/api";
 
 /** The admin area's queries (GET /api/v1/admin/...); mutations call `api` directly. */

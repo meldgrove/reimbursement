@@ -52,7 +52,7 @@ describe("an SMTP server", () => {
     const email = parseMessage(
       Buffer.from(raw!.toString("latin1").replaceAll("\r\n..\r\n", "\r\n.\r\n"), "latin1"),
     );
-    expect(email.headers.get("from")).toBe("Meldgrove Reimbursements <no-reply@example.invalid>");
+    expect(email.headers.get("from")).toBe("Meldgrove Reimbursement <no-reply@example.invalid>");
     expect([email.headers.get("to"), email.headers.get("reply-to")]).toEqual([
       "kim@example.invalid",
       "finance@example.invalid",

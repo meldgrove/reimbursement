@@ -9,7 +9,7 @@ import { NativeSelect, NativeSelectOption } from "@meldgrove/ui/native-select";
 import { Label } from "@meldgrove/ui/label";
 import { SignInPage as SignInLayout } from "@meldgrove/ui/sign-in-page";
 import { Spinner } from "@meldgrove/ui/spinner";
-import { APP_SHORT_NAME, APP_TAGLINE, REPOSITORY_URL } from "@reimbursements/shared/constants";
+import { APP_SHORT_NAME, APP_TAGLINE, REPOSITORY_URL } from "@reimbursement/shared/constants";
 import { appIcons } from "@/app-icons";
 import { api, errorMessage } from "@/lib/api";
 import { metaQuery, useMeta } from "@/lib/meta";
@@ -36,7 +36,7 @@ function SignInShell({ children }: { children: ReactNode }) {
   const { operator } = useMeta();
   return (
     <SignInLayout
-      app={{ name: APP_SHORT_NAME, icon: appIcons.reimbursements }}
+      app={{ name: APP_SHORT_NAME, icon: appIcons.reimbursement }}
       tagline={APP_TAGLINE}
       organization={operator}
       repositoryUrl={REPOSITORY_URL}

@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { and, asc, count, eq, ilike, inArray, ne, notInArray, or, type SQL } from "drizzle-orm";
-import { DECLARATION, DECLARATION_VERSION } from "@reimbursements/shared/constants";
-import { translate } from "@reimbursements/shared/i18n";
+import { DECLARATION, DECLARATION_VERSION } from "@reimbursement/shared/constants";
+import { translate } from "@reimbursement/shared/i18n";
 import type {
   TemplateDetail,
   TemplateFieldInput,
   TemplateInput,
   TemplateRow,
   Travel,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { formTemplates, forms, templateFields, type FormTemplate } from "../../db/schema";
 import { atomic, q } from "../../db/tx";
 import type { AppEnv } from "../../http/env";

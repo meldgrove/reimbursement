@@ -45,7 +45,7 @@ const schema = z
     PORT: withDefault(z.coerce.number().int().min(1).max(65535), 8000),
     /** The address the web process listens on: all in production (the image), only this machine in development. */
     HOST: optional(z.string()),
-    /** The public URL, e.g. https://reimbursements.example.invalid. */
+    /** The public URL, e.g. https://reimbursement.example.invalid. */
     APP_URL: optional(z.string()),
     /** Django version: the public origins. Stands in for APP_URL (publicUrl). */
     CSRF_TRUSTED_ORIGINS: optional(z.string()),
@@ -84,9 +84,9 @@ const schema = z
     /** Installation access is opt-in. An existing template admin is never promoted on upgrade. */
     KEYCLOAK_SUPERADMIN_GROUP: optional(z.string().trim().min(1)),
     /** The provider group whose members are template admins. */
-    KEYCLOAK_ADMIN_GROUP: withDefault(z.string(), "/reimbursements/admins"),
+    KEYCLOAK_ADMIN_GROUP: withDefault(z.string(), "/reimbursement/admins"),
     /** The provider group whose members are form editors. */
-    KEYCLOAK_EDITOR_GROUP: withDefault(z.string(), "/reimbursements/editors"),
+    KEYCLOAK_EDITOR_GROUP: withDefault(z.string(), "/reimbursement/editors"),
     /** Only for providers without a discovery document; they win over its values. */
     OIDC_AUTHORIZATION_ENDPOINT: optional(z.string()),
     OIDC_TOKEN_ENDPOINT: optional(z.string()),
@@ -210,7 +210,7 @@ export function publicUrl(
   if (url) return { url };
   return {
     problem:
-      "CSRF_TRUSTED_ORIGINS (Django version) names only origins with a wildcard. Set APP_URL to the public URL, e.g. https://reimbursements.example.invalid",
+      "CSRF_TRUSTED_ORIGINS (Django version) names only origins with a wildcard. Set APP_URL to the public URL, e.g. https://reimbursement.example.invalid",
   };
 }
 
@@ -360,7 +360,7 @@ export function config(): Config {
   if (appUrl && URL.canParse(appUrl)) appUrl = new URL(appUrl).href.replace(/\/+$/, "");
   if (named.problem) problems.push(`APP_URL: ${named.problem}`);
   else if (!appUrl)
-    problems.push("APP_URL: Set the public HTTPS origin, e.g. https://reimbursements.example.invalid");
+    problems.push("APP_URL: Set the public HTTPS origin, e.g. https://reimbursement.example.invalid");
   else if (!z.url({ protocol: /^https?$/ }).safeParse(appUrl).success) {
     problems.push("APP_URL: Must be an http:// or https:// URL");
   } else if (!isDevelopment && !/^https:/i.test(appUrl) && !isLocal(appUrl)) {

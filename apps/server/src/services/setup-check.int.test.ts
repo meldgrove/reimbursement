@@ -205,7 +205,7 @@ async function signedWebhook(
 const SIGNING_SECRET = "synthetic-test-secret";
 
 async function useMailerSend() {
-  localSettings({ MAIL_DELIVERY_MODE: "mailersend", APP_URL: "https://reimbursements.example.invalid" });
+  localSettings({ MAIL_DELIVERY_MODE: "mailersend", APP_URL: "https://reimbursement.example.invalid" });
   await useEmailSettings({ webhookSecret: SIGNING_SECRET });
   let number = 0;
   mockProvider(() => {
@@ -245,7 +245,7 @@ describe("the setup check with MailerSend", () => {
     const [output, error] = await verify(["--to", "finance@example.invalid", "--timeout", "30"]);
     expect(error).toBe("Setup check failed: 1 problem.");
     expect(output).toContain("FAIL  MailerSend webhook\n        No signed delivery event within 30 s.");
-    expect(output).toContain("https://reimbursements.example.invalid/webhooks/mailersend/");
+    expect(output).toContain("https://reimbursement.example.invalid/webhooks/mailersend/");
     expect(output).toContain("ok    Test claim, form and template deleted");
     expect(await nothingLeft()).toBe(true);
   }, 120_000);
@@ -406,11 +406,11 @@ describe("single steps", () => {
     const answers = realm();
     const [[status, title]] = (await results("keycloak")) as [Reported];
     expect([status, title]).toEqual(["ok", `Keycloak realm ${config().oidcIssuer}`]);
-    answers.discovery = { ...answers.discovery, issuer: "http://auth.example.invalid/realms/reimbursements" };
+    answers.discovery = { ...answers.discovery, issuer: "http://auth.example.invalid/realms/reimbursement" };
     const [[refused, , detail]] = (await results("keycloak")) as [Reported];
     expect(refused).toBe("FAIL");
     expect(detail).toContain("different issuer");
-    expect(detail).toContain("'http://auth.example.invalid/realms/reimbursements'");
+    expect(detail).toContain("'http://auth.example.invalid/realms/reimbursement'");
   });
 
   it("the Keycloak realm needs a signing key and an answer", async () => {

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FormPage, ReceivedAnswer } from "@reimbursements/shared/api/public";
+import type { FormPage, ReceivedAnswer } from "@reimbursement/shared/api/public";
 import { mockApi, renderApp, testMeta } from "@/test-utils";
 
 afterEach(() => vi.unstubAllGlobals());

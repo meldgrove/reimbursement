@@ -15,14 +15,14 @@
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, ne, sql } from "drizzle-orm";
-import { formatDate, parseDate, zonedInstants, zonedParts } from "@reimbursements/shared/dates";
-import { isEmail } from "@reimbursements/shared/email";
+import { formatDate, parseDate, zonedInstants, zonedParts } from "@reimbursement/shared/dates";
+import { isEmail } from "@reimbursement/shared/email";
 import type {
   DateTimeInput,
   FormSettings,
   FormStatus,
   PublicationAction,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { config } from "../config";
 import { claims, drafts, formOwners, forms, type Form, type User } from "../db/schema";
 import { atomic, q } from "../db/tx";

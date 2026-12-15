@@ -21,7 +21,7 @@ import { NativeSelect, NativeSelectOption } from "@meldgrove/ui/native-select";
 import { RadioGroup, RadioGroupItem } from "@meldgrove/ui/radio-group";
 import { Textarea } from "@meldgrove/ui/textarea";
 import { cn } from "@meldgrove/ui/utils";
-import type { FieldErrors, FormPage, SubmitAnswer, ValidateAnswer } from "@reimbursements/shared/api/public";
+import type { FieldErrors, FormPage, SubmitAnswer, ValidateAnswer } from "@reimbursement/shared/api/public";
 import { useT } from "@/i18n";
 import { ExpenseCard, type Row, type RowFile } from "./expense-card";
 import {

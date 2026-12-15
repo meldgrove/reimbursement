@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { createRoute, Link, Outlet } from "@tanstack/react-router";
 import { UIProvider } from "@meldgrove/ui/i18n";
 import { appIcons } from "@/app-icons";
-import { APP_NAME, REPOSITORY_URL } from "@reimbursements/shared/constants";
+import { APP_NAME, REPOSITORY_URL } from "@reimbursement/shared/constants";
 import { LanguageContext, useT } from "@/i18n";
 import { useMeta } from "@/lib/meta";
 import { rootRoute } from "./root";
@@ -26,7 +26,7 @@ export function useSupportEmail(email: string | null | undefined) {
   }, [email, setSupportEmail]);
 }
 
-/** The page's title in the browser tab: "<title> · Meldgrove Reimbursements". */
+/** The page's title in the browser tab: "<title> · Meldgrove Reimbursement". */
 export function usePageTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`;
@@ -87,7 +87,7 @@ export function ParticipantFrame({ children }: { children: ReactNode }) {
           <div className="bg-muted/40 flex min-h-dvh flex-col">
             <SkipLink />
             <header className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 pt-6 text-sm font-semibold sm:px-6 sm:pt-8">
-              <span className="size-7 shrink-0">{appIcons.reimbursements}</span>
+              <span className="size-7 shrink-0">{appIcons.reimbursement}</span>
               {APP_NAME}
             </header>
             <main

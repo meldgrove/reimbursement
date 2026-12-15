@@ -1,7 +1,7 @@
 # Automatic updates
 
 The [Meldgrove Updater](https://github.com/meldgrove/updater) checks for versions
-of `ghcr.io/meldgrove/reimbursements` once an hour. On Linux it reports available
+of `ghcr.io/meldgrove/reimbursement` once an hour. On Linux it reports available
 versions until the operator [enables the host service](#switch-it-on).
 See [Coolify](coolify.md#automatic-updates) for deployments with a deploy hook.
 
@@ -61,7 +61,7 @@ later).
 Recommended, not required: without `UPDATER_TOKEN`, everything works as before. Do
 it once the server runs the release that brings `UPDATER_TOKEN` or a newer one: an
 older app sends no token, and its update button would be refused (automatic updates
-go on). On a server, as root in `/srv/reimbursements`:
+go on). On a server, as root in `/srv/reimbursement`:
 
 1. Add `UPDATER_TOKEN=` with a value from `openssl rand -hex 32` to `.env`.
 2. Run `git pull` for the `compose.yaml` that passes it on.
@@ -84,7 +84,7 @@ in the time zone `TZ` (default UTC), keeps automatic installs out of working hou
 ## Switch it on
 
 Set up [backups](#backups) first. Then, on a server set up as
-[deployment](deployment.md) describes, as root in `/srv/reimbursements`:
+[deployment](deployment.md) describes, as root in `/srv/reimbursement`:
 
 ```sh
 docker compose up -d --pull always
@@ -99,13 +99,13 @@ then writes the version into `.env`, pulls the image and runs
 `docker compose up --wait`: it replaces only containers whose image changed, after the
 migration job has finished. When the new version does not become healthy, it restores
 `.env` and starts the version before, and the update button says why.
-`journalctl -u meldgrove-updater-reimbursements.service` shows each installation. The
+`journalctl -u meldgrove-updater-reimbursement.service` shows each installation. The
 server installs images, not files: a release that changes `compose.yaml` needs a
 `git pull`.
 
 A server set up with updater 0.1, by a release before the update button, keeps
 updating along its tag. To get the update button and the new host setup, as root in
-`/srv/reimbursements`: run `git pull`, set `REIMBURSEMENTS_VERSION` in `.env` to the
+`/srv/reimbursement`: run `git pull`, set `REIMBURSEMENT_VERSION` in `.env` to the
 release that brings the update button or a newer one, then
 
 ```sh
@@ -134,6 +134,6 @@ backup from before the update.
 
 ## Switch it off
 
-Run `sh updater-setup.sh remove` as root in `/srv/reimbursements`. The update button
+Run `sh updater-setup.sh remove` as root in `/srv/reimbursement`. The update button
 then still shows new versions, but says that automatic updates are off on this server
 and installs nothing.

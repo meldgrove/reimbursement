@@ -1,5 +1,5 @@
 import type { NavGroup } from "@meldgrove/ui/app-frame";
-import type { MeUser } from "@reimbursements/shared/api/meta";
+import type { MeUser } from "@reimbursement/shared/api/meta";
 
 /**
  * Claims and Forms for everyone on staff. Administration opens separately

@@ -10,7 +10,7 @@
  * the Evidence module applies through `settle`. It is never sent twice.
  */
 import { eq } from "drizzle-orm";
-import { translate, type Language } from "@reimbursements/shared/i18n";
+import { translate, type Language } from "@reimbursement/shared/i18n";
 import { APP_NAME, PAYMENT_TIMING } from "../constants";
 import { claims, confirmations, type Claim, type Confirmation, type EmailSettingsRow } from "../db/schema";
 import { q } from "../db/tx";

@@ -10,18 +10,18 @@ import {
   isTimezone,
   timezoneNames,
   type DateFormatCode,
-} from "@reimbursements/shared/dates";
-import { isLanguage, LANGUAGES } from "@reimbursements/shared/i18n";
-import { isNumberFormat, NUMBER_FORMATS, type NumberFormatCode } from "@reimbursements/shared/numbers";
+} from "@reimbursement/shared/dates";
+import { isLanguage, LANGUAGES } from "@reimbursement/shared/i18n";
+import { isNumberFormat, NUMBER_FORMATS, type NumberFormatCode } from "@reimbursement/shared/numbers";
 import {
   darkAccent,
   hardToRead,
   normalize,
   STANDARD_ACCENT,
   STANDARD_DARK_ACCENT,
-} from "@reimbursements/shared/theme";
-import type { AppearancePage, GeneralSettingsPage } from "@reimbursements/shared/api/admin";
-import type { GeneralSettings } from "@reimbursements/shared/api/meta";
+} from "@reimbursement/shared/theme";
+import type { AppearancePage, GeneralSettingsPage } from "@reimbursement/shared/api/admin";
+import type { GeneralSettings } from "@reimbursement/shared/api/meta";
 import { config } from "../config";
 import { atomic } from "../db/tx";
 import { validationError } from "../http/errors";

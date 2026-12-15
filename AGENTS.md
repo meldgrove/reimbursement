@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Meldgrove Reimbursements: a TypeScript app (Node.js 26, PostgreSQL) that collects
+Meldgrove Reimbursement: a TypeScript app (Node.js 26, PostgreSQL) that collects
 expense claims with receipts and signatures, builds one PDF per claim and sends it to an
 approved accounting inbox. npm workspaces: `apps/server` (Hono, Drizzle), `apps/web`
 (React, Vite, TanStack Router and Query, `@meldgrove/ui`) and `packages/shared` (API
@@ -43,7 +43,7 @@ Versions up to 0.4 were a Django app.
 node scripts/check-public-repository.mjs
 npm run lint && npm run format:check && npm run typecheck
 npm test                                                   # unit tests
-TEST_DATABASE_URL=postgresql://reimbursement:reimbursement@localhost:55468/reimbursements_test \
+TEST_DATABASE_URL=postgresql://reimbursement:reimbursement@localhost:55468/reimbursement_test \
   npm run test:integration
 npm run db:generate                                        # must leave apps/server/drizzle unchanged
 ```

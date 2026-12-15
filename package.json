@@ -1,5 +1,5 @@
 {
-  "name": "reimbursements",
+  "name": "reimbursement",
   "version": "0.0.0",
   "license": "AGPL-3.0-only",
   "private": true,
@@ -13,21 +13,21 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @reimbursements/server & npm run dev --workspace @reimbursements/web & wait",
-    "dev:server": "npm run dev --workspace @reimbursements/server",
-    "dev:web": "npm run dev --workspace @reimbursements/web",
-    "dev:worker": "npm run worker --workspace @reimbursements/server",
-    "build": "npm run build --workspace @reimbursements/web && npm run build --workspace @reimbursements/server",
-    "start": "npm run start --workspace @reimbursements/server",
+    "dev": "npm run dev --workspace @reimbursement/server & npm run dev --workspace @reimbursement/web & wait",
+    "dev:server": "npm run dev --workspace @reimbursement/server",
+    "dev:web": "npm run dev --workspace @reimbursement/web",
+    "dev:worker": "npm run worker --workspace @reimbursement/server",
+    "build": "npm run build --workspace @reimbursement/web && npm run build --workspace @reimbursement/server",
+    "start": "npm run start --workspace @reimbursement/server",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "test:integration": "npm run test:integration --workspace @reimbursements/server",
-    "db:generate": "npm run db:generate --workspace @reimbursements/server",
-    "db:migrate": "npm run db:migrate --workspace @reimbursements/server",
-    "cli": "npm run cli --workspace @reimbursements/server --",
+    "test:integration": "npm run test:integration --workspace @reimbursement/server",
+    "db:generate": "npm run db:generate --workspace @reimbursement/server",
+    "db:migrate": "npm run db:migrate --workspace @reimbursement/server",
+    "cli": "npm run cli --workspace @reimbursement/server --",
     "check:public": "node scripts/check-public-repository.mjs"
   },
   "devDependencies": {

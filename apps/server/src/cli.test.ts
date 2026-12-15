@@ -9,7 +9,7 @@ const ENV = {
   PATH: process.env.PATH ?? "",
   DJANGO_DEBUG: "1",
   DEPLOYMENT_ENV: "development",
-  PRIVATE_STORAGE_ROOT: "/tmp/reimbursements-cli-test",
+  PRIVATE_STORAGE_ROOT: "/tmp/reimbursement-cli-test",
   LOG_LEVEL: "info",
 };
 

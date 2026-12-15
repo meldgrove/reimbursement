@@ -2,8 +2,8 @@ import { render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { vi } from "vitest";
-import type { Meta, MeUser } from "@reimbursements/shared/api/meta";
-import { APP_NAME } from "@reimbursements/shared/constants";
+import type { Meta, MeUser } from "@reimbursement/shared/api/meta";
+import { APP_NAME } from "@reimbursement/shared/constants";
 import { createAppRouter } from "@/router";
 
 /** A meta answer (GET /api/v1/meta) with the defaults of a new installation. */

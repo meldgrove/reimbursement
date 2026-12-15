@@ -9,10 +9,10 @@ import type { AppEnv } from "./http/env";
  * requests, and check-ins of the scheduled jobs.
  */
 
-/** The release in reports: SENTRY_RELEASE, else `reimbursements@<APP_VERSION>` for release images. */
+/** The release in reports: SENTRY_RELEASE, else `reimbursement@<APP_VERSION>` for release images. */
 export function errorReportRelease(settings: Pick<Config, "SENTRY_RELEASE" | "APP_VERSION">) {
   return (
-    settings.SENTRY_RELEASE ?? (settings.APP_VERSION ? `reimbursements@${settings.APP_VERSION}` : undefined)
+    settings.SENTRY_RELEASE ?? (settings.APP_VERSION ? `reimbursement@${settings.APP_VERSION}` : undefined)
   );
 }
 
@@ -67,7 +67,7 @@ export function withErrorReportingSettings(indexHtml: string): string {
   }).replace(/[&"<>]/g, (character) => ATTRIBUTE_ESCAPES[character]!);
   return indexHtml.replace(
     "</head>",
-    `<meta name="reimbursements-error-reporting" content="${content}" />\n</head>`,
+    `<meta name="reimbursement-error-reporting" content="${content}" />\n</head>`,
   );
 }
 

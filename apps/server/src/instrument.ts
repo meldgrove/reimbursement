@@ -11,7 +11,7 @@ import {
   redactErrorReport,
   redactLog,
   scrubSpan,
-} from "@reimbursements/shared/error-reports";
+} from "@reimbursement/shared/error-reports";
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
@@ -44,7 +44,7 @@ if (dsn && !Sentry.isInitialized()) {
   Sentry.init({
     dsn,
     environment: env("SENTRY_ENVIRONMENT") ?? deployment(),
-    release: env("SENTRY_RELEASE") ?? (version ? `reimbursements@${version}` : undefined),
+    release: env("SENTRY_RELEASE") ?? (version ? `reimbursement@${version}` : undefined),
     defaultIntegrations: false,
     integrations: [
       // Errors logged at error or fatal become issues; warnings and up become logs.

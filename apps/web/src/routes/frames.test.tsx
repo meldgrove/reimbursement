@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, REPOSITORY_URL } from "@reimbursements/shared/constants";
+import { APP_NAME, REPOSITORY_URL } from "@reimbursement/shared/constants";
 import { ADMIN, SUPERADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -39,11 +39,11 @@ describe("participant pages", () => {
       const { queryClient } = renderApp("/");
       await waitFor(() => expect(icon).toHaveAttribute("href", "/favicon/custom/"));
       expect(icon.type).toBe("image/png");
-      expect(document.getElementById("reimbursements-accent")).toHaveTextContent("--mg-accent: #ffff00;");
+      expect(document.getElementById("reimbursement-accent")).toHaveTextContent("--mg-accent: #ffff00;");
       queryClient.setQueryData(["meta"], testMeta());
       await waitFor(() => expect(icon).toHaveAttribute("href", "/favicon.svg"));
       expect(icon.type).toBe("image/svg+xml");
-      expect(document.getElementById("reimbursements-accent")).toBeNull();
+      expect(document.getElementById("reimbursement-accent")).toBeNull();
     } finally {
       icon.remove();
     }
@@ -73,7 +73,7 @@ describe("admin area", () => {
     mockApi({ "/api/v1/meta": { body: testMeta({ user: SUPERADMIN }) } });
     const { router } = renderApp("/admin/claims?status=archived");
     const enter = await screen.findByRole("link", { name: "Open the administration" });
-    expect(screen.getByRole("link", { name: "Reimbursements" })).toHaveAttribute("href", "/admin/claims");
+    expect(screen.getByRole("link", { name: "Reimbursement" })).toHaveAttribute("href", "/admin/claims");
     expect(screen.getByRole("link", { name: "Forms" })).toBeInTheDocument();
     expect(screen.queryByText("General")).toBeNull();
     expect(screen.queryByText(SUPERADMIN.email)).toBeNull();

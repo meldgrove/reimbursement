@@ -13,9 +13,9 @@ import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { Busboy } from "@fastify/busboy";
 import { Hono, type Context } from "hono";
 import { and, eq } from "drizzle-orm";
-import { countries } from "@reimbursements/shared/countries";
-import { dateFormat } from "@reimbursements/shared/dates";
-import { example } from "@reimbursements/shared/numbers";
+import { countries } from "@reimbursement/shared/countries";
+import { dateFormat } from "@reimbursement/shared/dates";
+import { example } from "@reimbursement/shared/numbers";
 import type {
   ClosedFormPage,
   FormPage,
@@ -25,7 +25,7 @@ import type {
   SubmitAnswer,
   UploadAccepted,
   ValidateAnswer,
-} from "@reimbursements/shared/api/public";
+} from "@reimbursement/shared/api/public";
 import { manages } from "../auth/roles";
 import { config } from "../config";
 import { claims, drafts, forms } from "../db/schema";

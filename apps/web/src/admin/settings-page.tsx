@@ -3,7 +3,7 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@meldg
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { AboutCard, AppearanceCard, KeyboardShortcutsCard } from "@meldgrove/ui/settings-cards";
 import { useThemePreference } from "@meldgrove/ui/theme";
-import { APP_SHORT_NAME, REPOSITORY_URL } from "@reimbursements/shared/constants";
+import { APP_SHORT_NAME, REPOSITORY_URL } from "@reimbursement/shared/constants";
 import { useMe, useMeta } from "@/lib/meta";
 
 /** The sidebar shows the name only. The person's role and email belong here. */

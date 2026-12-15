@@ -122,7 +122,7 @@ export class MailerSendTransport implements Transport {
       reply_to: { email: message.replyTo },
       subject: message.subject,
       text: message.text,
-      tags: ["reimbursements", `${ATTEMPT_TAG}${message.attemptId}`],
+      tags: ["reimbursement", `${ATTEMPT_TAG}${message.attemptId}`],
       settings: { track_opens: false, track_clicks: false, track_content: false },
     };
     if (message.attachment !== undefined && message.attachment !== null) {

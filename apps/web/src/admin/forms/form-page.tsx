@@ -32,7 +32,7 @@ import {
   type DateTimeInput,
   type FormEditor,
   type FormStatus,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { api, errorMessage } from "@/lib/api";
 import { formRoute } from "../routes";
 import { formEditorQuery } from "../api";

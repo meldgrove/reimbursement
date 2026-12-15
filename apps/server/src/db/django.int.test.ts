@@ -10,7 +10,7 @@ import { TEST_DATABASE_URL } from "../test/env";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /**
- * A database of Reimbursements 0.4 (Django), with rows in every table:
+ * A database of Reimbursement 0.4 (Django), with rows in every table:
  * users in both roles, a superuser and a deactivated one, settings with a
  * favicon, a second privacy notice, templates, forms with owners, delivered
  * and failed claims with expenses, uploads, deliveries, attempts, evidence,
@@ -289,7 +289,7 @@ describe("taking over the database of the Django version", () => {
   it("changes nothing when a step after the takeover fails", async () => {
     await loadFixture();
     // The migrations of this version, plus one that fails after them.
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "reimbursements-migrations-"));
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "reimbursement-migrations-"));
     fs.cpSync(MIGRATIONS, folder, { recursive: true });
     const journal = JSON.parse(fs.readFileSync(path.join(folder, "meta/_journal.json"), "utf8"));
     const last = journal.entries.at(-1);

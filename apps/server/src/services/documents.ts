@@ -25,7 +25,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { asc, eq } from "drizzle-orm";
-import { countryName } from "@reimbursements/shared/countries";
+import { countryName } from "@reimbursement/shared/countries";
 import { config } from "../config";
 import { APP_NAME, MAX_NORMALIZED_FILE_BYTES } from "../constants";
 import { claims, expenses, uploads } from "../db/schema";

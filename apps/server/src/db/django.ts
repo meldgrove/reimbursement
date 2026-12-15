@@ -6,7 +6,7 @@ import { logger } from "../logger";
 import { OperatorError } from "../operator-error";
 
 /**
- * Takes over the database of the Django version (Reimbursements 0.3 and 0.4)
+ * Takes over the database of the Django version (Reimbursement 0.3 and 0.4)
  * in place.
  *
  * The tables, columns, constraints and indexes keep their names; the first
@@ -56,7 +56,7 @@ export async function adoptDjangoDatabase(client: pg.Client, migrationsFolder: s
   const djangoMigrations = new Set(django.rows.map((row) => row.name));
   if (!djangoMigrations.has("0017_appearance")) {
     throw new OperatorError(
-      "The database is from Reimbursements 0.2 or older. Install 0.4 first (REIMBURSEMENTS_VERSION=0.4), " +
+      "The database is from Reimbursement 0.2 or older. Install 0.4 first (REIMBURSEMENTS_VERSION=0.4), " +
         "let it migrate the database, then install this version.",
     );
   }
@@ -167,8 +167,8 @@ async function checkColumns(client: pg.Client, statements: string[]): Promise<vo
   }
   if (problems.length > 0) {
     throw new OperatorError(
-      `The database does not have the tables of Reimbursements 0.4 (${problems.slice(0, 5).join("; ")}). ` +
-        "Restore a complete backup, or migrate it with Reimbursements 0.4 first.",
+      `The database does not have the tables of Reimbursement 0.4 (${problems.slice(0, 5).join("; ")}). ` +
+        "Restore a complete backup, or migrate it with Reimbursement 0.4 first.",
     );
   }
 }

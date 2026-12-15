@@ -220,7 +220,7 @@ describe("the claim PDF", () => {
       expect(images.length).toBeGreaterThanOrEqual(1);
       expect(document.catalog.get(PDFName.of("Outlines"))).toBeDefined();
       expect(document.getTitle()).toBe(`Erstattung ${claimReference(claim)}`);
-      expect(document.getProducer()).toBe("Meldgrove Reimbursements");
+      expect(document.getProducer()).toBe("Meldgrove Reimbursement");
     });
   }, 60_000);
 

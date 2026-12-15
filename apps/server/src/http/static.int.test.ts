@@ -7,7 +7,7 @@ import { createApp } from "./app";
 import { peer, resetDatabase } from "../test/helpers";
 
 /** A built web app of its own: index.html and the theme script, as `vite build` writes them. */
-const dist = fs.mkdtempSync(path.join(os.tmpdir(), "reimbursements-web-"));
+const dist = fs.mkdtempSync(path.join(os.tmpdir(), "reimbursement-web-"));
 
 beforeAll(() => {
   fs.writeFileSync(

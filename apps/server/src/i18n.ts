@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import * as dates from "@reimbursements/shared/dates";
-import { translate, type Language, type TextValues } from "@reimbursements/shared/i18n";
-import * as numbers from "@reimbursements/shared/numbers";
+import * as dates from "@reimbursement/shared/dates";
+import { translate, type Language, type TextValues } from "@reimbursement/shared/i18n";
+import * as numbers from "@reimbursement/shared/numbers";
 
 /**
  * The language, timezone, date and number format the code running now

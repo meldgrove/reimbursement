@@ -1,6 +1,6 @@
-# Meldgrove Reimbursements
+# Meldgrove Reimbursement
 
-Meldgrove Reimbursements is free, open-source software for any organization
+Meldgrove Reimbursement is free, open-source software for any organization
 to run on its own server. Participants submit expenses, receipts and signatures
 in German or English. The app combines each claim into one PDF, sends it to an
 approved accounting inbox and sends the participant a separate confirmation
@@ -51,11 +51,14 @@ document sandbox, the database and the checks.
 
 ## Configure a deployment
 
+Moving from `meldgrove/reimbursements` requires a
+[one-time image and settings change](docs/deployment.md#move-to-the-singular-name).
+
 Use the Compose files and configuration example from the same release as the
 image. The `stable` branch tracks the latest release. To try features from
 `main` before the next release, [run locally](#run-locally).
 
-For an upgrade from 0.6 or earlier, [map a superadmin group](docs/deployment.md#admin-sign-in)
+For an upgrade from a release without superadmins, [map a superadmin group](docs/deployment.md#admin-sign-in)
 before switching images. Existing template admins keep their forms and claims.
 Email settings and software updates now require a separate grant.
 
@@ -138,11 +141,12 @@ words the code and docs use are in [CONTEXT.md](CONTEXT.md).
 
 ## Releases
 
-Releases bundle the changes merged since the previous one. Below 1.0.0, a patch brings
-fixes and features that need no operator action, and a minor version is a release that
-operators must act on (its notes say how). Each release publishes the production image for amd64 and arm64
-as `ghcr.io/meldgrove/reimbursements:<version>` and lists its changes on the GitHub
-Releases page. Maintainers cut releases from GitHub Actions; see
+Release 0.7.0 carries the new name and license on the 0.6.0 codebase.
+Below 1.0.0, a patch brings fixes and features that need no operator action.
+A minor release needs operator action. Its notes explain the steps.
+Each release publishes the production image for amd64 and arm64 as
+`ghcr.io/meldgrove/reimbursement:<version>` and lists its changes on
+GitHub Releases. Maintainers cut releases from GitHub Actions; see
 [releases](docs/releases.md). Superadmins choose Stable, Unstable, main or Manual only
 in Administration > Updates on a Linux host with digest pinning. Coolify supports
 Stable and Manual only. See [automatic updates](docs/updates.md).

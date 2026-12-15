@@ -283,7 +283,7 @@ describe("build", () => {
     expect(result).toMatchObject({ pages: 4, dpi: 160, quality: 85 });
     const document = await PDFDocument.load(readFileSync(output), { updateMetadata: false });
     expect(document.getTitle()).toBe("Reimbursement TEST");
-    expect(document.getProducer()).toBe("Meldgrove Reimbursements");
+    expect(document.getProducer()).toBe("Meldgrove Reimbursement");
     const outlines = document.catalog.lookup(PDFName.of("Outlines"), PDFDict);
     const titles: string[] = [];
     const pages: number[] = [];
