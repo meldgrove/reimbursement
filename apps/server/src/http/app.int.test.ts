@@ -52,12 +52,12 @@ describe("plain HTTP outside development", () => {
   it("goes to the HTTPS address, as Django's SECURE_SSL_REDIRECT did", async () => {
     overrideConfigForTests({
       isDevelopment: false,
-      APP_URL: "https://reimbursements.example.invalid",
+      APP_URL: "https://reimbursement.example.invalid",
       TRUST_PROXY_HEADERS: true,
     });
     const plain = await request("GET", "/f/demo/?step=2", { headers: { host: "attacker.example.invalid" } });
     expect(plain.status).toBe(301);
-    expect(plain.headers.get("location")).toBe("https://reimbursements.example.invalid/f/demo/?step=2");
+    expect(plain.headers.get("location")).toBe("https://reimbursement.example.invalid/f/demo/?step=2");
     // Through the reverse proxy, which ended TLS.
     const proxied = await request("GET", "/api/v1/meta", { headers: { "x-forwarded-proto": "https" } });
     expect(proxied.status).toBe(200);
@@ -67,7 +67,7 @@ describe("plain HTTP outside development", () => {
   });
 
   it("trusts X-Forwarded-Proto only with TRUST_PROXY_HEADERS", async () => {
-    overrideConfigForTests({ isDevelopment: false, APP_URL: "https://reimbursements.example.invalid" });
+    overrideConfigForTests({ isDevelopment: false, APP_URL: "https://reimbursement.example.invalid" });
     const response = await request("GET", "/api/v1/meta", { headers: { "x-forwarded-proto": "https" } });
     expect(response.status).toBe(301);
   });
@@ -118,7 +118,7 @@ describe("meta", () => {
     await saveSettings({ language: "en", dateFormat: "Y-m-d", numberFormat: "us", accentColor: "#0f766e" });
     const { body } = await request("GET", "/api/v1/meta");
     expect(body).toMatchObject({
-      appName: "Meldgrove Reimbursements",
+      appName: "Meldgrove Reimbursement",
       user: null,
       updatesButton: false,
       settings: {

@@ -6,7 +6,7 @@
  * translated and formatted (dates, amounts, country names) in the language
  * the participant saw, so the child only lays it out.
  */
-import type { Language } from "@reimbursements/shared/i18n";
+import type { Language } from "@reimbursement/shared/i18n";
 
 export type UploadKind = "receipt" | "signature";
 

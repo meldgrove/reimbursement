@@ -1,4 +1,4 @@
-import type { ClientConfig, FieldErrors, UploadStatus } from "@reimbursements/shared/api/public";
+import type { ClientConfig, FieldErrors, UploadStatus } from "@reimbursement/shared/api/public";
 
 /**
  * The form page's requests (form.js of the Django version): with the draft

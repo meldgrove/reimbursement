@@ -10,11 +10,7 @@ import { Input } from "@meldgrove/ui/input";
 import { NativeSelect, NativeSelectOption } from "@meldgrove/ui/native-select";
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { ErrorState, LoadingState } from "@meldgrove/ui/states";
-import type {
-  FilterOption,
-  GeneralSettingsForm,
-  GeneralSettingsPage,
-} from "@reimbursements/shared/api/admin";
+import type { FilterOption, GeneralSettingsForm, GeneralSettingsPage } from "@reimbursement/shared/api/admin";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { metaQuery } from "@/lib/meta";
 import { generalQuery } from "../api";

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { asc, eq } from "drizzle-orm";
-import { APP_NAME } from "@reimbursements/shared/constants";
-import { devLoginSchema, type Meta, type MeUser } from "@reimbursements/shared/api/meta";
+import { APP_NAME } from "@reimbursement/shared/constants";
+import { devLoginSchema, type Meta, type MeUser } from "@reimbursement/shared/api/meta";
 import { config } from "../config";
 import { users } from "../db/schema";
 import { q } from "../db/tx";

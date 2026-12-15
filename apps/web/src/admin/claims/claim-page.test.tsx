@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ClaimDetail, ClaimList, ClaimSummary } from "@reimbursements/shared/api/admin";
+import type { ClaimDetail, ClaimList, ClaimSummary } from "@reimbursement/shared/api/admin";
 import { ADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 /** The operator actions of a claim: process again, archive, delete (tests/test_admin.py, on the page's side). */

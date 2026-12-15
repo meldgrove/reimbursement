@@ -6,7 +6,7 @@
  */
 import { domainToASCII } from "node:url";
 import { isIP } from "node:net";
-import { countries } from "@reimbursements/shared/countries";
+import { countries } from "@reimbursement/shared/countries";
 import { isValidBic, isValidIban } from "./bank-accounts";
 import { language, t } from "./i18n";
 import type { FieldErrors } from "./intake";

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { desc, eq, sql } from "drizzle-orm";
-import type { PrivacyNoticeRow } from "@reimbursements/shared/api/admin";
+import type { PrivacyNoticeRow } from "@reimbursement/shared/api/admin";
 import { privacyNotices } from "../../db/schema";
 import { atomic, isUniqueViolation, q } from "../../db/tx";
 import type { AppEnv } from "../../http/env";

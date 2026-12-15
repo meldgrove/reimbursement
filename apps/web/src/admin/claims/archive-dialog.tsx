@@ -1,5 +1,5 @@
 import { ConfirmDialog } from "@meldgrove/ui/confirm-dialog";
-import type { ArchiveAnswer } from "@reimbursements/shared/api/admin";
+import type { ArchiveAnswer } from "@reimbursement/shared/api/admin";
 import { ClaimSummaries } from "./claim-summaries";
 
 /**

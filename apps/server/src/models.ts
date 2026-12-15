@@ -5,7 +5,7 @@
  * internal values, whether it is open, and the current privacy notice.
  */
 import { asc, desc, eq } from "drizzle-orm";
-import { FORM_DESCRIPTION, FORM_TITLE } from "@reimbursements/shared/constants";
+import { FORM_DESCRIPTION, FORM_TITLE } from "@reimbursement/shared/constants";
 import {
   formTemplates,
   forms,

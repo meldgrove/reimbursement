@@ -5,7 +5,7 @@ import { Button } from "@meldgrove/ui/button";
 import { Checkbox } from "@meldgrove/ui/checkbox";
 import { Input } from "@meldgrove/ui/input";
 import { cn } from "@meldgrove/ui/utils";
-import type { FormPage } from "@reimbursements/shared/api/public";
+import type { FormPage } from "@reimbursement/shared/api/public";
 import { useT } from "@/i18n";
 import { say, type FileState } from "./form-api";
 import { FieldMessage } from "./parts";

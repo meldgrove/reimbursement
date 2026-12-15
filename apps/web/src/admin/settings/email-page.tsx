@@ -20,7 +20,7 @@ import type {
   EmailSettingsPage,
   EmailTestAnswer,
   FilterOption,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { emailQuery } from "../api";
 import { FormRow, ToneBadge, fieldErrors } from "../parts";

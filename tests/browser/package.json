@@ -1,5 +1,5 @@
 {
-  "name": "reimbursements-browser-checks",
+  "name": "reimbursement-browser-checks",
   "private": true,
   "description": "Playwright for the browser checks in this directory; see docs/browser-checks.md.",
   "devDependencies": {

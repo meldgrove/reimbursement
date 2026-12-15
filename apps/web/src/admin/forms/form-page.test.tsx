@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ClaimList, FormEditor, FormSaved } from "@reimbursements/shared/api/admin";
+import type { ClaimList, FormEditor, FormSaved } from "@reimbursement/shared/api/admin";
 import { ADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 /**

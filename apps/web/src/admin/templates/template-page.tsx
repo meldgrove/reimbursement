@@ -21,7 +21,7 @@ import {
   type TemplateFieldInput,
   type TemplateInput,
   type Travel,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { templateQuery } from "../api";
 import { FormRow, fieldErrors, useRecordName } from "../parts";

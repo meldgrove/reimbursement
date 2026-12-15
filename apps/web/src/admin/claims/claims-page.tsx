@@ -10,7 +10,7 @@ import { Page, PageHeader } from "@meldgrove/ui/page";
 import { Pager } from "@meldgrove/ui/pager";
 import { EmptyState, ErrorState, LoadingState } from "@meldgrove/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meldgrove/ui/table";
-import type { ArchiveAnswer, ClaimList } from "@reimbursements/shared/api/admin";
+import type { ArchiveAnswer, ClaimList } from "@reimbursement/shared/api/admin";
 import { api, errorMessage } from "@/lib/api";
 import { claimsRoute } from "../routes";
 import { claimsQuery, type ClaimsSearch } from "../api";

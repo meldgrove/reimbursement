@@ -6,7 +6,7 @@
  * from the configuration; every message that quotes a limit is rendered from the same
  * value.
  */
-import { example, numberFormat } from "@reimbursements/shared/numbers";
+import { example, numberFormat } from "@reimbursement/shared/numbers";
 import { config } from "./config";
 import { MAX_PDF_PAGES } from "./constants";
 import { applied, language, t } from "./i18n";

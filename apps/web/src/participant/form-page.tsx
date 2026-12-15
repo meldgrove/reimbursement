@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { LoadingState } from "@meldgrove/ui/states";
-import type { ClosedFormPage, FormPage as FormPageAnswer } from "@reimbursements/shared/api/public";
+import type { ClosedFormPage, FormPage as FormPageAnswer } from "@reimbursement/shared/api/public";
 import { useT } from "@/i18n";
 import { usePageTitle, useSupportEmail } from "@/routes/participant";
 import { ClaimForm } from "./claim-form";

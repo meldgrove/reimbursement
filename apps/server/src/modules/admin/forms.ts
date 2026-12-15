@@ -1,8 +1,8 @@
 import { Hono, type Context } from "hono";
 import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
-import { FORM_DESCRIPTION, FORM_TITLE } from "@reimbursements/shared/constants";
-import { dateFormat } from "@reimbursements/shared/dates";
-import { translate } from "@reimbursements/shared/i18n";
+import { FORM_DESCRIPTION, FORM_TITLE } from "@reimbursement/shared/constants";
+import { dateFormat } from "@reimbursement/shared/dates";
+import { translate } from "@reimbursement/shared/i18n";
 import type {
   FormEditor,
   FormList,
@@ -12,7 +12,7 @@ import type {
   FormStatus,
   TemplateChoice,
   ValueField,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import { config } from "../../config";
 import {
   formTemplates,

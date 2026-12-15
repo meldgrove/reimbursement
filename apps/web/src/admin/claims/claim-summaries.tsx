@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ClaimSummary } from "@reimbursements/shared/api/admin";
+import type { ClaimSummary } from "@reimbursement/shared/api/admin";
 import { ToneBadge } from "../parts";
 
 /** Claims a confirmation is about: reference, form, date and name, and the status. */

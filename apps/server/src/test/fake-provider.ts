@@ -12,7 +12,7 @@ import { testApp } from "./helpers";
  */
 
 export const ISSUER = "https://sso.example.invalid/realms/test";
-export const CLIENT_ID = "reimbursements";
+export const CLIENT_ID = "reimbursement";
 export const DISCOVERY = {
   issuer: ISSUER,
   authorization_endpoint: `${ISSUER}/protocol/openid-connect/auth`,
@@ -33,7 +33,7 @@ export function claims(extra: Claims = {}): Claims {
     email_verified: true,
     given_name: "Ada",
     family_name: "Admin",
-    groups: ["/reimbursements/admins"],
+    groups: ["/reimbursement/admins"],
     ...extra,
   };
 }

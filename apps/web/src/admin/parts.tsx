@@ -7,7 +7,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@meldgrove/ui/f
 import { Input } from "@meldgrove/ui/input";
 import { NativeSelect, NativeSelectOption } from "@meldgrove/ui/native-select";
 import { cn } from "@meldgrove/ui/utils";
-import type { FilterOption } from "@reimbursements/shared/api/admin";
+import type { FilterOption } from "@reimbursement/shared/api/admin";
 import { ApiError } from "@/lib/api";
 import { setRecordName } from "./record-name";
 

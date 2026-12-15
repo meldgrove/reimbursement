@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { LoadingState } from "@meldgrove/ui/states";
-import type { PrivacyAnswer } from "@reimbursements/shared/api/public";
+import type { PrivacyAnswer } from "@reimbursement/shared/api/public";
 import { api } from "@/lib/api";
 import { useT } from "@/i18n";
 import { usePageTitle } from "@/routes/participant";

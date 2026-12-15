@@ -74,12 +74,12 @@ are in [the form contract](docs/form-contract.md); operations in
 - **Release series**: the releases a deployment may install without operator action:
   below 1.0.0 those of the same minor version, from 1.0.0 those of the same major
   version. A release that needs operator action starts the next series. Its image tag
-  (`0.3`, `1`) always names its newest release; `REIMBURSEMENTS_VERSION` chooses it.
+  (`0.7`, `1`) always names its newest release; `REIMBURSEMENT_VERSION` chooses it.
 - **Update mode** controls which versions the updater installs. Superadmins choose
   Stable, Unstable, main or Manual only in Administration > Updates.
   Coolify supports Stable and Manual only
   (`apps/server/src/modules/updates.ts`, [automatic updates](docs/updates.md)).
 - **Deploy link**: Coolify's URL that redeploys the app. With automatic updates on
   Coolify (`compose.coolify.yaml`), the `updater` service calls it when the tag in
-  `REIMBURSEMENTS_VERSION` points to a new image; on a server, it leaves a request in
+  `REIMBURSEMENT_VERSION` points to a new image; on a server, it leaves a request in
   its volume instead, and the server deploys ([automatic updates](docs/updates.md)).

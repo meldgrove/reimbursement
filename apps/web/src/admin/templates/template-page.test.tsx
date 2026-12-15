@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TemplateDetail } from "@reimbursements/shared/api/admin";
+import type { TemplateDetail } from "@reimbursement/shared/api/admin";
 import { ADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 /** Form editors open a template read-only, as in Django (test_admin's template links of form editors). */

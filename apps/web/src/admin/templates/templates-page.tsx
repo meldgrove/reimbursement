@@ -6,7 +6,7 @@ import { Card } from "@meldgrove/ui/card";
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { EmptyState, ErrorState, LoadingState } from "@meldgrove/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meldgrove/ui/table";
-import { TRAVEL_LABELS } from "@reimbursements/shared/api/admin";
+import { TRAVEL_LABELS } from "@reimbursement/shared/api/admin";
 import { templatesRoute } from "../routes";
 import { templatesQuery } from "../api";
 import { ListSearch, ListToolbar, TextLink, plural } from "../parts";

@@ -28,7 +28,7 @@ import * as queue from "../services/queue";
 import { queueAgeSeconds } from "../services/readiness";
 import { cleanup } from "../services/retention";
 import { verify } from "../services/storage";
-import { isEmail } from "@reimbursements/shared/email";
+import { isEmail } from "@reimbursement/shared/email";
 import { SetupCheck } from "../services/setup-check";
 import { recipientApproved } from "../services/outbound";
 import { runJobs } from "../worker";

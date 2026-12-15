@@ -44,5 +44,5 @@ elif [ "$#" -ge 2 ] && [ "$1" = manage.py ]; then
       ;;
   esac
 fi
-echo "python: Reimbursements runs on Node.js since 0.5 and has no Python. Replace compose.yaml with the one of this version, and run operator commands as \`cli <command>\` (docs/deployment.md, Upgrade from 0.4)." >&2
+echo "python: Reimbursement runs on Node.js since 0.5 and has no Python. Replace compose.yaml with the one of this version, and run operator commands as \`cli <command>\` (docs/deployment.md, Upgrade from 0.4)." >&2
 exit 127

@@ -1,10 +1,13 @@
 # Releases
 
-A release bundles everything merged to `main` since the previous one. Maintainers
-start it by hand; nothing is released on merge. A release is a `vX.Y.Z` tag on a
-`main` commit that passed CI. No file holds the version (`package.json` stays at
-`0.0.0`), and releasing pushes nothing to `main`. Every Meldgrove project releases
-the same way.
+Maintainers start releases by hand. The workflow tags a tested commit
+`vX.Y.Z`. No file holds the version (`package.json` stays at `0.0.0`).
+Normally a release includes everything merged into `main`.
+
+A maintenance release can carry a change such as the rename in 0.7.0
+without shipping newer features. Base `release/maintenance` on `stable`,
+merge its commit into `main` and wait for CI on that exact commit on
+`release/maintenance`. Select that branch for both the dry run and release.
 
 ## Version numbers
 
@@ -24,7 +27,7 @@ From 1.0.0, a release that operators must act on is a major version, new feature
 minor versions, and fixes are patches.
 
 A release that needs action therefore starts a new series, and a series tag such as
-`0.3` (from 1.0.0 the major version, `1`) receives every release that needs none:
+`0.7` (from 1.0.0 the major version, `1`) receives every release that needs none:
 deployments that follow it stay current. The workflow refuses a smaller version when a
 pull request merged since the last release is labelled `breaking`.
 
@@ -38,7 +41,7 @@ steps needed". Dependabot's pull requests (`dependencies`) come last
 
 ## Cut a release
 
-1. Wait for CI to pass on the latest `main` commit.
+1. Wait for CI to pass on the commit to release.
 2. In GitHub, open Actions > Release > Run workflow. Choose patch, minor or major
    and tick "Dry run". It builds and starts the image on amd64 and arm64 and
    shows the version, image tags and notes, without publishing anything.
@@ -51,14 +54,14 @@ steps needed". Dependabot's pull requests (`dependencies`) come last
 The workflow (`.github/workflows/release.yaml`) calls the workflow that every
 Meldgrove project shares
 ([meldgrove/.github](https://github.com/meldgrove/.github#release-workflow)). It stops
-without changes when it is not started from `main`, when CI has not passed for that
+without changes when the branch is ineligible, when CI has not passed for the
 commit, when nothing changed since the last release, or when the chosen version is too
 small for a pull request labelled `breaking`. Otherwise it:
 
 - raises the latest `vX.Y.Z` tag by the chosen part, tags the commit, and pushes
   only the tag;
 - builds the production image with the version for amd64 and arm64 and publishes
-  it as `ghcr.io/meldgrove/reimbursements:X.Y.Z`, `:X.Y`, from 1.0.0 also `:X`,
+  it as `ghcr.io/meldgrove/reimbursement:X.Y.Z`, `:X.Y`, from 1.0.0 also `:X`,
   and `:latest`. Deployments that run a series tag or `latest` install the release
   after their cooldown when [automatic updates](updates.md) are on;
 - attests the image's build provenance and creates the GitHub Release;
@@ -82,23 +85,24 @@ publishing.
 ## Release images
 
 Release images set `APP_VERSION`. `/-/healthz` reports it, and error reports name
-the release `reimbursements@X.Y.Z` unless `SENTRY_RELEASE` is set. Images built
+the release `reimbursement@X.Y.Z` unless `SENTRY_RELEASE` is set. Images built
 from source report no version unless built with `--build-arg APP_VERSION=X.Y.Z`;
 some platforms pass their environment variables as build arguments.
 
 Verify an image's origin with:
 
 ```bash
-gh attestation verify oci://ghcr.io/meldgrove/reimbursements:X.Y.Z \
-  --repo meldgrove/reimbursements --signer-repo meldgrove/.github
+gh attestation verify oci://ghcr.io/meldgrove/reimbursement:X.Y.Z \
+  --repo meldgrove/reimbursement --signer-repo meldgrove/.github
 ```
 
-The shared workflow signs the image of every release after 0.3.0. For 0.3.0 and
-earlier, leave out `--signer-repo`.
+For releases through 0.6.0, use the original image path
+`ghcr.io/meldgrove/reimbursements` and repository `meldgrove/reimbursements`
+when checking provenance. For 0.3.0 and earlier, leave out `--signer-repo`.
 
 ## Repository settings
 
-- **Package visibility:** after the first release, make the `reimbursements`
+- **Package visibility:** after the first release, make the `reimbursement`
   package public in the organisation's package settings if it is not already, so
   operators can pull it without signing in.
 - **Immutable releases** are on: a published release's tag can never move or be

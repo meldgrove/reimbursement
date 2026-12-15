@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { and, asc, desc, eq, ilike, or, type SQL } from "drizzle-orm";
-import type { SearchGroup, SearchItem } from "@reimbursements/shared/api/admin";
+import type { SearchGroup, SearchItem } from "@reimbursement/shared/api/admin";
 import { claims, formTemplates, forms, type User } from "../../db/schema";
 import { q } from "../../db/tx";
 import type { AppEnv } from "../../http/env";

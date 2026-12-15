@@ -1,4 +1,4 @@
-import type { GeneralSettings } from "@reimbursements/shared/api/meta";
+import type { GeneralSettings } from "@reimbursement/shared/api/meta";
 import type { SessionUser } from "../auth/session";
 
 /** Variables every request carries (Hono context). */

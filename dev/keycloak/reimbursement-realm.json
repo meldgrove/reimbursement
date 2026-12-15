@@ -1,28 +1,28 @@
 {
-  "realm": "reimbursements",
+  "realm": "reimbursement",
   "enabled": true,
-  "displayName": "Meldgrove Reimbursements development",
+  "displayName": "Meldgrove Reimbursement development",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "groups": [
     {
-      "name": "reimbursements",
-      "path": "/reimbursements",
+      "name": "reimbursement",
+      "path": "/reimbursement",
       "subGroups": [
-        { "name": "superadmins", "path": "/reimbursements/superadmins" },
-        { "name": "admins", "path": "/reimbursements/admins" },
-        { "name": "editors", "path": "/reimbursements/editors" }
+        { "name": "superadmins", "path": "/reimbursement/superadmins" },
+        { "name": "admins", "path": "/reimbursement/admins" },
+        { "name": "editors", "path": "/reimbursement/editors" }
       ]
     }
   ],
   "clients": [
     {
-      "clientId": "reimbursements",
-      "name": "Meldgrove Reimbursements sign-in",
+      "clientId": "reimbursement",
+      "name": "Meldgrove Reimbursement sign-in",
       "enabled": true,
       "publicClient": false,
-      "secret": "reimbursements-dev-client-secret",
+      "secret": "reimbursement-dev-client-secret",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
@@ -62,7 +62,7 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "superadmin", "temporary": false }],
-      "groups": ["/reimbursements/superadmins"]
+      "groups": ["/reimbursement/superadmins"]
     },
     {
       "username": "admin",
@@ -72,7 +72,7 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
-      "groups": ["/reimbursements/admins"]
+      "groups": ["/reimbursement/admins"]
     },
     {
       "username": "editor",
@@ -82,7 +82,7 @@
       "enabled": true,
       "emailVerified": true,
       "credentials": [{ "type": "password", "value": "editor", "temporary": false }],
-      "groups": ["/reimbursements/editors"]
+      "groups": ["/reimbursement/editors"]
     }
   ]
 }
