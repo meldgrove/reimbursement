@@ -160,7 +160,7 @@ services:
   # when the tag in REIMBURSEMENTS_VERSION points to a new image: the tag decides what
   # installs. Only the app reaches its API on port 8080: never publish the port.
   updater:
-    image: ghcr.io/meldgrove/updater:0.2
+    image: ghcr.io/meldgrove/updater:0.3
     pull_policy: always
     restart: unless-stopped
     mem_limit: 64m

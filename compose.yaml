@@ -158,7 +158,7 @@ services:
   # `docker compose up --wait`, and rolls back if it fails. Only the app reaches its API
   # on port 8080: never publish the port.
   updater:
-    image: ghcr.io/meldgrove/updater:0.2
+    image: ghcr.io/meldgrove/updater:0.3
     restart: unless-stopped
     mem_limit: 64m
     environment:
