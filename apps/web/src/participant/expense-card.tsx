@@ -1,5 +1,6 @@
 import type { ChangeEvent } from "react";
 import { ArrowDown, ArrowUp, Upload } from "lucide-react";
+import { Badge } from "@meldgrove/ui/badge";
 import { Button } from "@meldgrove/ui/button";
 import { Checkbox } from "@meldgrove/ui/checkbox";
 import { Input } from "@meldgrove/ui/input";
@@ -103,8 +104,10 @@ export function ExpenseCard(props: Props) {
       aria-labelledby={`${fieldId(row, "title")}`}
     >
       <div className="expense-top flex flex-wrap items-center justify-between gap-2">
-        <h3 id={fieldId(row, "title")} className="font-semibold">
-          <span className="row-number">{index + 1}</span>{" "}
+        <h3 id={fieldId(row, "title")} className="flex items-center gap-2 text-sm font-semibold">
+          <span className="row-number bg-primary/10 text-link inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs">
+            {index + 1}
+          </span>
           {row.kind === "mileage" ? t("Mileage claim") : t("Expense with receipt")}
         </h3>
         <div className="row-actions flex items-center gap-1">
@@ -247,21 +250,23 @@ export function ExpenseCard(props: Props) {
             ? t("For example, a screenshot of the route.")
             : config.messages.receipt_hint}
         </small>
-        <ul className="file-list flex flex-col gap-1" aria-live="polite">
+        <ul className="file-list flex flex-col gap-2" aria-live="polite">
           {row.files.map((file, position) => (
-            <li key={file.key} className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="file-name min-w-0 flex-1 truncate font-medium">{file.name}</span>
-              <span
+            <li key={file.key} className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
+              <span className="file-name w-full truncate font-medium sm:min-w-0 sm:flex-1" title={file.name}>
+                {file.name}
+              </span>
+              <Badge
+                variant="secondary"
                 className={cn(
-                  "file-status",
+                  "file-status max-w-full wrap-anywhere whitespace-normal",
                   file.state,
-                  file.state === "ready" && "text-foreground",
-                  file.state === "failed" && "text-destructive",
-                  file.state !== "ready" && file.state !== "failed" && "text-muted-foreground",
+                  file.state === "ready" && "border-success/30 bg-success/10",
+                  file.state === "failed" && "border-destructive/30 bg-destructive/10 text-destructive",
                 )}
               >
                 {file.message || say(config, `file_${file.state}`)}
-              </span>
+              </Badge>
               <Button
                 type="button"
                 variant="ghost"

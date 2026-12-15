@@ -8,7 +8,7 @@ Advanced, set Auto deploy to "Manual deployments only", so that only the updater
 you deploy, not every change of `stable`.
 `stable` is at the newest release; `main` has changes that are not released yet. The
 file runs the published release image; `REIMBURSEMENTS_VERSION` names the release
-series, such as `0.3`, or `preview` for unreleased changes (see
+series (see
 [automatic updates](#automatic-updates)). Run PostgreSQL as a separate resource on the
 same private network. Route only the web service to a public HTTPS hostname. Keep all
 persistent volumes across upgrades.
@@ -45,7 +45,7 @@ differences:
   sends it, and the updater then takes requests only with it.
 
 Email, the operator's name and the legal page are not environment variables: set them
-in the app (Admin > Email, Admin > General) or with `cli settings` in the terminal
+in the app (Administration > Email, Administration > General) or with `cli settings` in the terminal
 ([operator commands](#operator-commands)).
 
 ## First launch and upgrades
@@ -121,21 +121,16 @@ image.
 
 ## Automatic updates
 
-On Coolify, the image tag set in `REIMBURSEMENTS_VERSION` decides what installs, not
-the channel under Admin > Updates:
+A superadmin selects Stable or Manual only in Administration > Updates.
+Stable follows the release series in `REIMBURSEMENTS_VERSION`. Use a series
+tag to keep upgrades that need operator action out of automatic deployments.
+Pin an exact version to stay on that release. The deploy hook cannot pin an
+experimental build by digest. Manual only stops automatic calls to the hook.
+An independent redeploy still pulls the configured tag.
 
-| `REIMBURSEMENTS_VERSION` | Runs | Updates automatically to |
-| --- | --- | --- |
-| `0.3` | the newest 0.3.x release | every 0.3.x release, never 0.4.0 |
-| `latest` | the newest release | every release |
-| `preview` | the newest preview | every preview and release |
-| `0.3.1` | exactly this release | nothing |
-
-With `latest`, every release installs, including one whose notes list upgrade steps,
-before anyone has taken them. For a release that needs upgrade steps, take the steps and
-change the tag; the update button links to its release notes. Cooldown, window and the
-update button work as on a server ([automatic updates](updates.md)). Set up backups
-first.
+Before moving to another series, follow the release notes, update the Compose
+file and check the [superadmin group](deployment.md#admin-sign-in). Configure
+backups before enabling the hook.
 
 1. Under Settings > Advanced, turn on API Access if it is off.
 2. Under Keys & Tokens > API Tokens, create a token with only the `deploy` permission;
@@ -161,9 +156,9 @@ tag again, and an older app sends no token, so its update button would be refuse
 1. In the resource's environment variables, add `UPDATER_TOKEN` with a value from
    `openssl rand -hex 32`.
 2. Redeploy. Coolify reads `compose.coolify.yaml` from `stable`, which passes the token
-   to the app and the updater, and pulls the newest updater 0.2.x.
+   to the app and the updater, and pulls the configured updater version.
 
-Admin > Updates warns until it is done (updater 0.2.4 and later).
+Administration > Updates warns until it is done (updater 0.2.4 and later).
 
 ## Moving an existing resource
 

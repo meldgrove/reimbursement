@@ -3,12 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { vi } from "vitest";
 import type { Meta, MeUser } from "@reimbursements/shared/api/meta";
+import { APP_NAME } from "@reimbursements/shared/constants";
 import { createAppRouter } from "@/router";
 
 /** A meta answer (GET /api/v1/meta) with the defaults of a new installation. */
 export function testMeta(overrides: Partial<Meta> = {}): Meta {
   return {
-    appName: "Meldgrove Reimbursement",
+    appName: APP_NAME,
     version: "",
     settings: {
       language: "de",
@@ -37,7 +38,13 @@ export const ADMIN: MeUser = {
   email: "ada@example.invalid",
   roles: ["Vorlagen-Admins"],
   isTemplateAdmin: true,
+  isSuperadmin: false,
   isFormEditor: true,
+};
+
+export const SUPERADMIN: MeUser = {
+  ...ADMIN,
+  isSuperadmin: true,
 };
 
 type Answer = { status?: number; body: unknown };

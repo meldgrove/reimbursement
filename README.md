@@ -1,9 +1,10 @@
-# Reimbursements
+# Meldgrove Reimbursements
 
-Meldgrove Reimbursement is a self-hosted reimbursement app. Collect expense claims,
-receipts and signatures, assemble one PDF, and send it to an approved accounting
-inbox. Participants receive a separate confirmation without attachments. Participants
-use it in German or English; the admin area is always in English.
+Meldgrove Reimbursements is free, open-source software for any organization
+to run on its own server. Participants submit expenses, receipts and signatures
+in German or English. The app combines each claim into one PDF, sends it to an
+approved accounting inbox and sends the participant a separate confirmation
+without attachments. The admin area is in English.
 
 The app includes configurable form templates, receipt and mileage expenses, private
 uploads, malware scanning, PDF compression, role-based administration, delivery
@@ -12,6 +13,20 @@ TypeScript on the stack of the other Meldgrove apps: a Hono server with Drizzle 
 PostgreSQL, and a React web app (Vite, TanStack Router and Query) built from
 `@meldgrove/ui`. Up to 0.4 it was a Django app; 0.5 takes over its database in place
 ([upgrade from 0.4](docs/deployment.md#upgrade-from-04)).
+
+## Screenshots
+
+The demo form works on desktop and phone. The admin area lists incoming claims
+and shows whether each PDF reached Finance. All examples use synthetic data.
+
+<p>
+  <img src="docs/screenshots/participant-form.png" alt="Expense form with the participant details and the steps to submit a claim" width="600">
+  <img src="docs/screenshots/participant-form-phone.png" alt="The same form on a phone" width="194">
+</p>
+<p>
+  <img src="docs/screenshots/admin-claims.png" alt="Claims and delivery status in the admin area" width="400">
+  <img src="docs/screenshots/admin-claim-dark.png" alt="Claim details in dark mode" width="400">
+</p>
 
 ## Run locally
 
@@ -29,12 +44,20 @@ npm run dev
 ```
 
 Open <http://localhost:5173/f/demo/>. The admin area is at
-<http://localhost:5173/admin/>: sign in with `admin` / `admin` (template admin) or
+<http://localhost:5173/admin/>: sign in with `superadmin` / `superadmin` (all settings), `admin` / `admin` (template admin) or
 `editor` / `editor` (form editor). Use synthetic data only. Passwords in the examples
 are local placeholders. [Development](docs/development.md) covers the stack, the
 document sandbox, the database and the checks.
 
 ## Configure a deployment
+
+Use the Compose files and configuration example from the same release as the
+image. The `stable` branch tracks the latest release. To try features from
+`main` before the next release, [run locally](#run-locally).
+
+For an upgrade from 0.6 or earlier, [map a superadmin group](docs/deployment.md#admin-sign-in)
+before switching images. Existing template admins keep their forms and claims.
+Email settings and software updates now require a separate grant.
 
 Each operator supplies their own identity and infrastructure settings. No credentials,
 production data, or external account identifiers are included. Configure:
@@ -45,16 +68,16 @@ production data, or external account identifiers are included. Configure:
 - PostgreSQL, private storage, malware scanner, TLS proxy and health check settings.
 - Optionally `SENTRY_DSN` for error reports without claim content.
 
-In the admin area under Admin > General, enter the operator's name and legal page for
+In the admin area under Administration > General, enter the operator's name and legal page for
 the footer of public pages, and choose the app language (German or English), timezone,
 date format and number format (European 12,50 by default, or US 12.50). The app
 language applies to public pages, emails to participants and Finance, and the claim
-PDF. Under Admin > Email, choose how the app sends email: MailerSend with an API token,
+PDF. In Administration > Email, a superadmin selects MailerSend with an API token
 or an SMTP server. Set the sender address there, and turn the participant confirmation
 off or write its subject and text; a test email checks the connection. Forms take no
 claims until email is set up. Operators, and AI with access to the server, set the same
 settings with `cli settings` ([operator commands](docs/deployment.md#operator-commands));
-the environment no longer holds them. Under Admin > Appearance, optionally
+the environment no longer holds them. Under Administration > Appearance, optionally
 set an accent color as a hex code and upload a favicon; both apply to public pages
 and the admin area. Without an accent color, the app uses the colors every Meldgrove
 app shares.
@@ -93,7 +116,7 @@ npm test
 npm run test:integration          # PostgreSQL of compose.dev.yaml
 ```
 
-The [CI workflow](.github/workflows/ci.yaml) runs these, checks that the migrations
+The [CI workflow](.github/workflows/ci.yaml) runs these, scans Git history for secrets, checks that the migrations
 match the schema, builds the production image, checks its document sandbox and runs
 the upgrade from 0.4 with 0.4's own `compose.yaml`. A second job starts that image with
 a worker and runs the participant and admin browser checks in Chromium and the setup
@@ -120,13 +143,12 @@ fixes and features that need no operator action, and a minor version is a releas
 operators must act on (its notes say how). Each release publishes the production image for amd64 and arm64
 as `ghcr.io/meldgrove/reimbursements:<version>` and lists its changes on the GitHub
 Releases page. Maintainers cut releases from GitHub Actions; see
-[releases](docs/releases.md). Deployments can install new releases automatically with
-the `updater` service, or previews of unreleased changes. Template admins see new
-versions in the admin header, install them from there, and choose the channel under
-Admin > Updates; see [automatic updates](docs/updates.md).
+[releases](docs/releases.md). Superadmins choose Stable, Unstable, main or Manual only
+in Administration > Updates on a Linux host with digest pinning. Coolify supports
+Stable and Manual only. See [automatic updates](docs/updates.md).
 
 ## License
 
 Copyright 2026 Meldgrove
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).

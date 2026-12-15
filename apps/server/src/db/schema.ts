@@ -947,7 +947,7 @@ export const sessions = pgTable(
     kind: varchar("kind", { length: 12 }).$type<"admin" | "participant">().notNull(),
     userId: integer("user_id"),
     idToken: text("id_token").notNull().default(""),
-    /** Participant sessions: the remembered draft per form slug. */
+    /** Drafts for participants, the verified superadmin group for staff. */
     data: jsonb("data").$type<SessionData>().notNull().default({}),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
     expiresAt: timestamptz("expires_at").notNull(),
@@ -964,7 +964,11 @@ export const sessions = pgTable(
   ],
 );
 
-export type SessionData = { drafts?: Record<string, { id: string; token: string }> };
+export type SessionData = {
+  superadminGroup?: string;
+  issuer?: string;
+  drafts?: Record<string, { id: string; token: string }>;
+};
 
 export type User = typeof users.$inferSelect;
 export type Group = typeof groups.$inferSelect;

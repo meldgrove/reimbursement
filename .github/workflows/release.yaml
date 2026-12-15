@@ -46,7 +46,7 @@ jobs:
       id-token: write # sign the attestation
       attestations: write
       artifact-metadata: write
-    uses: meldgrove/.github/.github/workflows/release.yml@be24d5a706d2e266492e3e910a23cde3d04aef36 # v1.2.1
+    uses: meldgrove/.github/.github/workflows/release.yml@f7e98678028626b5da19ab41ca87fd25b1d990ba # v1.4.0
     with:
       bump: ${{ inputs.bump || 'patch' }}
       candidate: ${{ inputs.candidate || false }}
@@ -55,6 +55,6 @@ jobs:
       target: runtime
       ci_workflow: ci.yaml
       upgrade_doc: docs/deployment.md
-      title: Meldgrove Reimbursement
+      title: Meldgrove Reimbursements
       description: Self-hosted reimbursement forms, receipt processing, and email delivery.
-      license: Apache-2.0
+      license: AGPL-3.0-only

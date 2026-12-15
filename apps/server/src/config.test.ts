@@ -56,6 +56,8 @@ describe("production settings", () => {
   };
 
   it.each([
+    [{ KEYCLOAK_SUPERADMIN_GROUP: "/reimbursements/admins" }],
+    [{ KEYCLOAK_SUPERADMIN_GROUP: "/reimbursements/editors" }],
     [{ DATABASE_URL: "sqlite:///:memory:" }],
     [{ UPLOAD_SCANNER: "disabled" }],
     [{ DOCUMENT_SANDBOX_ENABLED: "0" }],

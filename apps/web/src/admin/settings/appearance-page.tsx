@@ -114,14 +114,14 @@ function AppearanceForm({ page }: { page: Appearance }) {
               <h2>Accent color</h2>
             </CardTitle>
             <CardDescription>
-              Buttons, links, focus rings and selected items, on public pages and in the admin area.
+              Buttons, links, focus rings and selected items on public pages and in the admin area.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <FieldGroup>
               <FormRow
                 label="Hex code"
-                help="Such as #0f766e. Leave empty for the colors every Meldgrove app shares. Dark mode lightens it as needed so it stays readable."
+                help="Such as #0f766e. Leave empty for the colors every Meldgrove app shares. The app darkens pale links on white and lightens dark colors in dark mode."
                 error={errors.accentColor}
               >
                 {(props) => (

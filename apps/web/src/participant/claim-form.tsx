@@ -1077,7 +1077,7 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
                 </>
               ) : terms.purposeOptions.length ? (
                 <>
-                  <fieldset className="field choice-list flex flex-col gap-3">
+                  <fieldset className="field choice-list flex min-w-0 flex-col gap-3">
                     <legend id="purpose-legend" className="mb-3 text-sm font-medium">
                       {purposeLabel}{" "}
                       <span className="required-mark text-destructive" aria-hidden="true">
@@ -1094,9 +1094,22 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
                       onValueChange={(value) => setField("purpose", value)}
                     >
                       {terms.purposeOptions.map((option, index) => (
-                        <div key={option} className="flex items-center gap-2">
-                          <RadioGroupItem id={`id_purpose_${index}`} value={option} />
-                          <label htmlFor={`id_purpose_${index}`} className="text-sm">
+                        <div
+                          key={option}
+                          className={cn(
+                            "hover:bg-accent/50 flex items-start rounded-lg border",
+                            values.purpose === option && "border-link/60 bg-primary/5",
+                          )}
+                        >
+                          <RadioGroupItem
+                            id={`id_purpose_${index}`}
+                            className="mt-3.5 ml-3 [&_svg]:fill-link"
+                            value={option}
+                          />
+                          <label
+                            htmlFor={`id_purpose_${index}`}
+                            className="flex-1 cursor-pointer p-3 text-sm wrap-anywhere"
+                          >
                             {option}
                           </label>
                         </div>
@@ -1246,7 +1259,9 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
               text={t("Once submitted, you can no longer change the claim.")}
             />
             <div className="flex flex-col gap-4 p-5 sm:p-6">
-              <div id="review-content">{step === "review" ? <ReviewContent /> : null}</div>
+              <div id="review-content" className="wrap-anywhere">
+                {step === "review" ? <ReviewContent /> : null}
+              </div>
               <Button
                 type="button"
                 variant="outline"
@@ -1294,7 +1309,7 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
                   width={800}
                   height={240}
                   aria-label={t("Drawing area for your signature")}
-                  className="bg-background w-full touch-none rounded-lg border"
+                  className="border-input w-full touch-none rounded-lg border bg-white"
                   style={{ aspectRatio: "800 / 240" }}
                   onPointerDown={pointerDown}
                   onPointerMove={pointerMove}
@@ -1306,7 +1321,7 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
                     type="button"
                     variant="link"
                     id="clear-signature"
-                    className="text-button h-auto p-0"
+                    className="text-button text-link h-auto p-0"
                     disabled={signatureDisabled}
                     onClick={() => void signatureAction(clearSignature)}
                   >
@@ -1336,14 +1351,18 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
                   type="button"
                   variant="link"
                   id="retry-signature"
-                  className="text-button h-auto w-fit p-0"
+                  className="text-button text-link h-auto w-fit p-0"
                   hidden={!signatureStatus.canRetry}
                   disabled={signatureDisabled}
                   onClick={() => void signatureAction(() => signature.retry())}
                 >
                   {t("Check status again")}
                 </Button>
-                <p id="signature-status" className="text-muted-foreground text-sm" aria-live="polite">
+                <p
+                  id="signature-status"
+                  className="text-muted-foreground text-sm wrap-anywhere"
+                  aria-live="polite"
+                >
                   {signatureText}
                 </p>
               </div>
@@ -1490,7 +1509,7 @@ function ReviewEntry({ label, value }: { label: string; value: string }): ReactN
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="break-words">{value}</dd>
+      <dd>{value}</dd>
     </>
   );
 }
@@ -1500,7 +1519,7 @@ function PrivacyConsent() {
   const t = useT();
   return (
     <TrustedText
-      className="[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4"
+      className="[&_a]:text-link [&_a]:underline [&_a]:underline-offset-4"
       html={t(
         'I have read the <a class="ui-link" href="{url}" target="_blank" rel="noopener">privacy notice</a>. *',
         {

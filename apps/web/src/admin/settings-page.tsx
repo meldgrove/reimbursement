@@ -4,23 +4,28 @@ import { Page, PageHeader } from "@meldgrove/ui/page";
 import { AboutCard, AppearanceCard, KeyboardShortcutsCard } from "@meldgrove/ui/settings-cards";
 import { useThemePreference } from "@meldgrove/ui/theme";
 import { APP_SHORT_NAME, REPOSITORY_URL } from "@reimbursements/shared/constants";
-import { useMeta } from "@/lib/meta";
+import { useMe, useMeta } from "@/lib/meta";
 
-/** The sign-in provider's account page (Keycloak's account console), where people manage their sign-in. */
-function AccountCard({ url }: { url: string }) {
+/** The sidebar shows the name only. The person's role and email belong here. */
+function AccountCard() {
+  const { accountUrl } = useMeta();
+  const me = useMe();
+  const role = me.isSuperadmin ? "Superadmin" : me.isTemplateAdmin ? "Template admin" : "Form editor";
   return (
     <Card>
       <CardHeader>
         <CardTitle>Account</CardTitle>
-        <CardDescription>
-          Your name, email address and password are managed by the sign-in provider.
+        <CardDescription className="wrap-anywhere">
+          {[me.email, role].filter(Boolean).join(" · ")}
         </CardDescription>
       </CardHeader>
-      <CardFooter>
-        <Button variant="outline" size="sm" asChild>
-          <a href={url}>Manage account</a>
-        </Button>
-      </CardFooter>
+      {accountUrl ? (
+        <CardFooter>
+          <Button variant="outline" size="sm" asChild>
+            <a href={accountUrl}>Manage account</a>
+          </Button>
+        </CardFooter>
+      ) : null}
     </Card>
   );
 }
@@ -30,7 +35,6 @@ function AccountCard({ url }: { url: string }) {
  * single-letter shortcuts (WCAG 2.1.4), about.
  */
 export function SettingsPage() {
-  const meta = useMeta();
   const [theme, setTheme] = useThemePreference();
   return (
     <Page className="max-w-3xl">
@@ -38,7 +42,7 @@ export function SettingsPage() {
         title="Settings"
         description="Your account and how this app looks and responds to keys in this browser."
       />
-      {meta.accountUrl ? <AccountCard url={meta.accountUrl} /> : null}
+      <AccountCard />
       <AppearanceCard value={theme} onChange={setTheme} />
       <KeyboardShortcutsCard />
       <AboutCard appName={APP_SHORT_NAME} repositoryUrl={REPOSITORY_URL} />

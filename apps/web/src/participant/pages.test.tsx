@@ -168,6 +168,29 @@ describe("participant pages", () => {
     );
   });
 
+  it("rechecks the session before showing a previously visited claim", async () => {
+    const claim: ReceivedAnswer = {
+      reference: "Erst/2026-10-21/demo/beispiel/000001",
+      state: "delivered",
+      final: true,
+      form: { name: "Demo-Veranstaltung", supportEmail: "finance@example.invalid" },
+    };
+    let available = true;
+    mockApi({
+      ...meta,
+      "/api/v1/public/received/c1": () => (available ? { body: claim } : { status: 404, body: {} }),
+      "/api/v1/public/privacy": { body: { notice: null } },
+    });
+    const { router } = renderApp("/received/c1");
+    expect(await screen.findByText(claim.reference)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Datenschutz", { selector: "a" }));
+    await screen.findByRole("heading", { name: "Datenschutz" });
+    available = false;
+    router.history.back();
+    expect(await screen.findByText("Die Erstattung wurde nicht gefunden.")).toBeInTheDocument();
+    expect(screen.queryByText(claim.reference)).not.toBeInTheDocument();
+  });
+
   // Review I11: the purpose choice and both consents are required for assistive technology too.
   it("the purpose choice and the consents are required and carry their errors", async () => {
     mockApi({

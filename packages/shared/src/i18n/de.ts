@@ -239,6 +239,7 @@ export const DE: Readonly<Record<string, string>> = {
   "Skip to content": "Zum Inhalt",
   "Legal notice": "Impressum",
   Privacy: "Datenschutz",
+  "Source code": "Quellcode",
   // The footer links {email} itself (routes/participant.tsx).
   "Questions about your reimbursement? {email}": "Fragen zur Erstattung? {email}",
   "Submit expenses": "Auslagen einreichen",

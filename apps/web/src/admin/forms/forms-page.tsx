@@ -267,7 +267,7 @@ function Rows({
                 href={row.link}
                 target="_blank"
                 rel="noopener"
-                className="underline-offset-4 hover:underline"
+                className="text-link underline-offset-4 hover:underline"
               >
                 {row.link}
               </a>

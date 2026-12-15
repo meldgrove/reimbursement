@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createRoute, Link, Outlet } from "@tanstack/react-router";
 import { UIProvider } from "@meldgrove/ui/i18n";
-import { APP_NAME } from "@reimbursements/shared/constants";
+import { appIcons } from "@/app-icons";
+import { APP_NAME, REPOSITORY_URL } from "@reimbursements/shared/constants";
 import { LanguageContext, useT } from "@/i18n";
 import { useMeta } from "@/lib/meta";
 import { rootRoute } from "./root";
 
 /**
  * The frame of the participant pages (the Django version's portal/base.html):
- * no header and no sign-in, a skip link, the page, and a footer with the
+ * the app name, a skip link, the page, and a footer with the
  * operator, the legal notice, the privacy notice and, on a form, its contact
  * for questions. Texts follow the app language of the General settings.
  */
@@ -25,7 +26,7 @@ export function useSupportEmail(email: string | null | undefined) {
   }, [email, setSupportEmail]);
 }
 
-/** The page's title in the browser tab: "<title> · Meldgrove Reimbursement". */
+/** The page's title in the browser tab: "<title> · Meldgrove Reimbursements". */
 export function usePageTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`;
@@ -50,6 +51,14 @@ function ParticipantFooter({ supportEmail }: { supportEmail: string | null }) {
         <Link className="hover:text-foreground hover:underline" to="/datenschutz">
           {t("Privacy")}
         </Link>
+        <a
+          className="hover:text-foreground hover:underline"
+          href={REPOSITORY_URL}
+          rel="noreferrer"
+          target="_blank"
+        >
+          {t("Source code")}
+        </a>
         {supportEmail ? (
           <span>
             {before}
@@ -77,9 +86,13 @@ export function ParticipantFrame({ children }: { children: ReactNode }) {
         <FooterContext.Provider value={{ supportEmail, setSupportEmail }}>
           <div className="bg-muted/40 flex min-h-dvh flex-col">
             <SkipLink />
+            <header className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 pt-6 text-sm font-semibold sm:px-6 sm:pt-8">
+              <span className="size-7 shrink-0">{appIcons.reimbursements}</span>
+              {APP_NAME}
+            </header>
             <main
               id="main"
-              className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12"
+              className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:pt-8 sm:pb-12"
             >
               {children}
             </main>

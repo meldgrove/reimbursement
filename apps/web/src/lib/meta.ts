@@ -25,7 +25,3 @@ export function useMe(): MeUser {
   if (!me) throw new Error("useMe outside the signed-in admin area");
   return me;
 }
-
-export function useIsTemplateAdmin(): boolean {
-  return Boolean(useMeta().user?.isTemplateAdmin);
-}

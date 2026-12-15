@@ -18,7 +18,7 @@ const ROUTES: [string, string, unknown][] = [
   ["GET", "/api/v1/admin/updates", undefined],
   ["POST", "/api/v1/admin/updates/check", {}],
   ["POST", "/api/v1/admin/updates/install", { version: "0.2.1" }],
-  ["POST", "/api/v1/admin/updates/channel", { channel: "preview" }],
+  ["POST", "/api/v1/admin/updates/channel", { channel: "manual" }],
 ];
 
 let updater: FakeUpdater;
@@ -29,7 +29,7 @@ const calls = () =>
   updater.calls.map((call) => [`${call.method} ${call.path}`, call.body, call.authorization]);
 
 beforeAll(async () => {
-  stopTestHeader = signInWithTestHeader();
+  stopTestHeader = signInWithTestHeader(() => admin.id);
   updater = await startFakeUpdater({ token: TOKEN });
 });
 afterAll(async () => {
@@ -47,14 +47,14 @@ beforeEach(async () => {
 });
 
 describe("the update routes", () => {
-  it.each([null, FORM_EDITOR] as const)("are for template admins only (%s)", async (role) => {
+  it.each([null, FORM_EDITOR, TEMPLATE_ADMIN] as const)("are for superadmins only (%s)", async (role) => {
     const user = role ? await createUser("editor", [role]) : null;
     for (const [method, url, body] of ROUTES) {
       const response = await request(method, url, { user, body });
       expect(response.status, url).toBe(404);
       // The button stops its automatic requests on this mark, as after a sign-in redirect.
       expect(response.body).toEqual({
-        error: "Sign in as a template admin to manage updates.",
+        error: "Sign in as a superadmin to manage updates.",
         signedOut: true,
       });
     }
@@ -81,7 +81,7 @@ describe("the update routes", () => {
       call.path === "/v1/install"
         ? { status: 202, body: { ...STATUS, installing: null } }
         : call.path === "/v1/channel"
-          ? { body: { ...STATUS, channel: "preview" } }
+          ? { body: { ...STATUS, channel: "manual" } }
           : { body: STATUS },
     );
     expect((await request("POST", "/api/v1/admin/updates/check", { user: admin, body: {} })).status).toBe(
@@ -94,15 +94,24 @@ describe("the update routes", () => {
     expect(install.status).toBe(202);
     const channel = await request("POST", "/api/v1/admin/updates/channel", {
       user: admin,
-      body: { channel: "preview" },
+      body: { channel: "manual" },
     });
     expect(channel.status).toBe(200);
-    expect(channel.body.updater.channel).toBe("preview");
+    expect(channel.body.updater.channel).toBe("manual");
     expect(calls()).toEqual([
       ["POST /v1/check", null, `Bearer ${TOKEN}`],
       ["POST /v1/install", { version: "0.2.1" }, `Bearer ${TOKEN}`],
-      ["POST /v1/channel", { channel: "preview" }, `Bearer ${TOKEN}`],
+      ["POST /v1/channel", { channel: "manual" }, `Bearer ${TOKEN}`],
     ]);
+  });
+
+  it.each(["stable", "main", "unstable", "manual"] as const)("forwards the %s mode", async (channel) => {
+    updater.respond(() => ({
+      body: updaterStatus({ channel, channels: ["stable", "main", "unstable", "manual"] }),
+    }));
+    const result = await request("POST", "/api/v1/admin/updates/channel", { user: admin, body: { channel } });
+    expect(result.status).toBe(200);
+    expect(calls()).toEqual([["POST /v1/channel", { channel }, `Bearer ${TOKEN}`]]);
   });
 
   it("install nothing but a version, without calling the updater", async () => {
@@ -149,7 +158,7 @@ describe("the update routes", () => {
 });
 
 describe("the update button", () => {
-  it("shows to template admins, without waiting for the updater", async () => {
+  it("shows to superadmins, without waiting for the updater", async () => {
     const meta = await request("GET", "/api/v1/meta", { user: admin });
     expect(meta.body.updatesButton).toBe(true);
     expect(updater.calls).toEqual([]);

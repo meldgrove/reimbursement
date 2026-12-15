@@ -14,7 +14,7 @@ if (!fixtures) throw new Error("Set FIXTURES_DIR to synthetic browser fixtures."
     headless: true,
     args: ["--no-sandbox"],
   });
-  const context = await browser.newContext();
+  const context = await browser.newContext({ colorScheme: "dark" });
   // Exercise the full delayed-poll window without waiting several minutes.
   await context.addInitScript(() => {
     const original = window.setTimeout.bind(window);
@@ -148,6 +148,11 @@ if (!fixtures) throw new Error("Set FIXTURES_DIR to synthetic browser fixtures."
 
     const canvas = page.locator("#signature-canvas");
     await canvas.scrollIntoViewIfNeeded();
+    assert.equal(
+      await canvas.evaluate((element) => getComputedStyle(element).backgroundColor),
+      "rgb(255, 255, 255)",
+      "Dark ink needs a white signing surface in dark mode",
+    );
     const bounds = await canvas.boundingBox();
     await page.mouse.move(bounds.x + 30, bounds.y + 80);
     await page.mouse.down();

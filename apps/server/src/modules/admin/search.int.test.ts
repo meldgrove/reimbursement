@@ -56,6 +56,11 @@ describe("search", () => {
     expect(await results(editor, "a")).toEqual([]);
   });
 
+  it.each(["email", "updates"])("keeps %s out of template admin search", async (page) => {
+    const response = await request("GET", "/api/v1/admin/search/all?q=" + page, { user: admin });
+    expect(response.body).toEqual([]);
+  });
+
   it("finds templates for template admins", async () => {
     expect(await results(admin, template.name.slice(0, 6))).toEqual([
       { href: `/admin/templates/${template.id}`, title: template.name, reference: "", kind: "Template" },

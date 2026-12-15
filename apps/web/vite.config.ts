@@ -14,11 +14,12 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   server: {
     port: Number(process.env.VITE_PORT ?? 5173),
-    // The API, the sign-in redirects and the health checks come from the
+    // The API, custom favicons, sign-in redirects and health checks come from the
     // server; keep the Host header so cookies and origins match APP_URL
     // (http://localhost:5173 while developing with Vite).
     proxy: {
       "/api": { target: server, changeOrigin: false },
+      "/favicon/": { target: server, changeOrigin: false },
       "/oidc": { target: server, changeOrigin: false },
       "/-": { target: server, changeOrigin: false },
     },

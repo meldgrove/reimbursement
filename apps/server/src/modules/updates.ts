@@ -10,7 +10,7 @@ import { logger } from "../logger";
  * The update button's routes and the Updates page (docs/updates.md): the
  * status, a check, an installation and the channel, through the Meldgrove
  * Updater. `@meldgrove/ui` asks the updater and answers; this module decides
- * who may ask. Only template admins use them; everyone else gets 404, marked
+ * who may ask. Only superadmins use them; everyone else gets 404, marked
  * `signedOut`, so the button stops its automatic requests when the session
  * ends. The API's origin check guards the POSTs.
  */
@@ -23,13 +23,14 @@ const updates = createUpdatesHandler(() => ({
   logger,
 }));
 
-const SIGNED_OUT = { error: "Sign in as a template admin to manage updates.", signedOut: true };
+const SIGNED_OUT = { error: "Sign in as a superadmin to manage updates.", signedOut: true };
 
 router.use("/admin/updates", adminsOnly);
 router.use("/admin/updates/*", adminsOnly);
 
 async function adminsOnly(c: Context<AppEnv>, next: () => Promise<void>) {
-  if (!(await isTemplateAdmin(c.get("user")))) return c.json(SIGNED_OUT, 404);
+  const user = c.get("user");
+  if (!user?.superadmin || !(await isTemplateAdmin(user))) return c.json(SIGNED_OUT, 404);
   await next();
 }
 

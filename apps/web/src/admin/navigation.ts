@@ -1,37 +1,33 @@
+import type { NavGroup } from "@meldgrove/ui/app-frame";
 import type { MeUser } from "@reimbursements/shared/api/meta";
 
 /**
- * The admin area's sidebar (portal/admin_navigation.py of the Django
- * version): Claims and Forms for everyone in the admin area, the Admin group
- * for template admins. "G then O" opens Claims (the start page), "G then F"
- * Forms; admin pages have no key.
+ * Claims and Forms for everyone on staff. Administration opens separately
+ * for template admins. Only superadmins can manage email and updates.
  */
-export type NavItem = { label: string; to: string; shortcut?: string };
-export type NavGroup = { label?: string; items: NavItem[] };
-
 export const START_PATH = "/admin/claims";
 /** The person's own settings (appearance, keyboard shortcuts, account), outside the sidebar. */
 export const SETTINGS_PATH = "/admin/settings";
 
-export function navigationFor(me: Pick<MeUser, "isTemplateAdmin">): NavGroup[] {
+export function navigationFor(me: Pick<MeUser, "isTemplateAdmin" | "isSuperadmin">): NavGroup[] {
   const groups: NavGroup[] = [
     {
       items: [
-        { label: "Claims", to: "/admin/claims", shortcut: "o" },
-        { label: "Forms", to: "/admin/forms", shortcut: "f" },
+        { label: "Claims", href: START_PATH, shortcut: "o" },
+        { label: "Forms", href: "/admin/forms", shortcut: "f" },
       ],
     },
   ];
   if (me.isTemplateAdmin) {
     groups.push({
-      label: "Admin",
+      admin: true,
       items: [
-        { label: "General", to: "/admin/general" },
-        { label: "Email", to: "/admin/email" },
-        { label: "Appearance", to: "/admin/appearance" },
-        { label: "Templates", to: "/admin/templates" },
-        { label: "Privacy notice", to: "/admin/privacy-notice" },
-        { label: "Updates", to: "/admin/updates" },
+        { label: "General", href: "/admin/general" },
+        ...(me.isSuperadmin ? [{ label: "Email", href: "/admin/email" }] : []),
+        { label: "Appearance", href: "/admin/appearance" },
+        { label: "Templates", href: "/admin/templates" },
+        { label: "Privacy notice", href: "/admin/privacy-notice" },
+        ...(me.isSuperadmin ? [{ label: "Updates", href: "/admin/updates" }] : []),
       ],
     });
   }

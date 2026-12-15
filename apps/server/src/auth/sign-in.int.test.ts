@@ -78,6 +78,38 @@ describe("sign-in to the admin area", () => {
     expect(await me(session)).toMatchObject({ email: "ada@example.invalid", isTemplateAdmin: true });
   });
 
+  it("keeps installation access tied to an explicit group and the sign-in that proved it", async () => {
+    const group = "/reimbursements/superadmins";
+    provider.userInfo = claims({ groups: [group] });
+    expect((await signIn(provider)).session).toBeFalsy();
+    overrideConfigForTests({ KEYCLOAK_SUPERADMIN_GROUP: group });
+    provider.userInfo = claims();
+    const ordinary = await signIn(provider);
+    expect(await me(ordinary.session)).toMatchObject({ isTemplateAdmin: true, isSuperadmin: false });
+    provider.userInfo = claims({ groups: [group] });
+    const elevated = await signIn(provider);
+    expect(await me(elevated.session)).toMatchObject({ isTemplateAdmin: true, isSuperadmin: true });
+    expect((await me(ordinary.session))?.isSuperadmin).not.toBe(true);
+    overrideConfigForTests({ KEYCLOAK_SUPERADMIN_GROUP: "/replacement" });
+    expect((await me(elevated.session))?.isSuperadmin).not.toBe(true);
+    overrideConfigForTests({ KEYCLOAK_SUPERADMIN_GROUP: group });
+    provider.userInfo = claims({ groups: [] });
+    expect((await signIn(provider)).session).toBeFalsy();
+    expect(await me(elevated.session)).toBeNull();
+  });
+
+  it("ends elevated sessions on a fresh sign-in as a template admin", async () => {
+    const group = "/reimbursements/superadmins";
+    overrideConfigForTests({ KEYCLOAK_SUPERADMIN_GROUP: group });
+    provider.userInfo = claims({ groups: [group] });
+    const first = await signIn(provider);
+    expect((await me(first.session)).isSuperadmin).toBe(true);
+    provider.userInfo = claims();
+    const next = await signIn(provider);
+    expect(await me(next.session)).toMatchObject({ isTemplateAdmin: true, isSuperadmin: false });
+    expect(await me(first.session)).toBeNull();
+  });
+
   it("replaces the roles at every sign-in from the groups claim", async () => {
     await signIn(provider);
     provider.userInfo = claims({ groups: ["/reimbursements/editors"], email: "new@example.invalid" });

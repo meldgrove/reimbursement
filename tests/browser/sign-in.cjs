@@ -33,6 +33,22 @@ if (!storageState) throw new Error("Set ADMIN_STORAGE_STATE to the file for the 
     const meta = await page.evaluate(async () => (await fetch("/api/v1/meta")).json());
     assert.ok(meta.user, "Not signed in after the provider's redirect.");
     assert.ok(meta.user.isTemplateAdmin, "The signed-in user is not a template admin.");
+    if (process.env.CHECK_ADMIN_ACCESS) {
+      const elevated = process.env.CHECK_ADMIN_ACCESS === "superadmin";
+      assert.equal(meta.user.isSuperadmin, elevated);
+      await page.getByRole("link", { name: "Open the administration" }).click();
+      const sidebar = page.getByRole("navigation", { name: "Administration" });
+      await sidebar.getByRole("link", { name: "General" }).waitFor();
+      for (const name of ["Email", "Updates"]) {
+        assert.equal(await sidebar.getByRole("link", { name, exact: true }).count(), Number(elevated));
+      }
+      const email = await context.request.get(`${base}/api/v1/admin/settings/email`);
+      const updates = await context.request.get(`${base}/api/v1/admin/updates`);
+      assert.equal(email.status(), elevated ? 200 : 403);
+      assert.equal(updates.status(), elevated ? 200 : 404);
+      await page.getByRole("link", { name: "Close the administration" }).click();
+      await page.getByRole("link", { name: "Forms", exact: true }).waitFor();
+    }
     await context.storageState({ path: storageState });
     console.log(`Signed in as ${meta.user.email}; session saved.`);
   } finally {

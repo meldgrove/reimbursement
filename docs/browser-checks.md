@@ -128,3 +128,12 @@ The development Keycloak's client registers the callbacks
 `http://localhost:5173/oidc/callback/`, and the web origins `http://localhost:8000` and
 `http://localhost:5173`: keep `WEB_PORT=8000`. Afterwards remove the containers `web`
 and `worker` and the temporary folder (its `private` folder belongs to user 10001).
+
+### Administration access
+
+With the development realm and `KEYCLOAK_SUPERADMIN_GROUP=/reimbursements/superadmins`,
+run `sign-in.cjs` with `CHECK_ADMIN_ACCESS=admin` for the template admin.
+Repeat with `CHECK_ADMIN_ACCESS=superadmin`, `KEYCLOAK_USERNAME=superadmin`
+and `KEYCLOAK_PASSWORD=superadmin`. Give each run its own private
+`ADMIN_STORAGE_STATE` file. Both roles can open and close Administration.
+Only the superadmin sees Email and Updates and can access their APIs.

@@ -3,7 +3,7 @@
  * stdnum.iban and stdnum.bic): the IBAN registry structure of each country
  * (iban-registry-v101, as stdnum 2.x ships it), the ISO 7064 mod 97-10
  * checksum, and the national checks stdnum adds for Belgium, Spain,
- * Montenegro and Norway (Belgium without stdnum's bank directory).
+ * Montenegro and Norway.
  */
 
 /** The BBAN structure of each country: n digits, a letters, c letters or digits. */
@@ -129,7 +129,30 @@ function mod97(value: string): number {
   return remainder(digits, 97);
 }
 
+/**
+ * Belgian bank prefixes. Source: National Bank of Belgium, grouped list of
+ * current codes, 11.12.2026. Available free of charge on the NBB website.
+ * To refresh, merge adjacent ranges with an assigned institution, excluding
+ * rows marked VRIJ or Onbeschikbaar. Validation stays entirely offline.
+ */
+// prettier-ignore
+const BELGIAN_BANK_CODES: ReadonlyArray<readonly [number, number]> = [
+  [0, 111], [113, 116], [119, 134], [137, 137], [139, 150], [167, 167], [171, 171],
+  [175, 176], [185, 185], [189, 214], [220, 499], [501, 501], [504, 504], [507, 510],
+  [512, 515], [521, 525], [538, 538], [541, 541], [546, 546], [548, 560], [562, 579],
+  [581, 581], [583, 583], [585, 588], [590, 601], [603, 607], [610, 613], [624, 625],
+  [630, 631], [634, 636], [638, 638], [640, 640], [642, 654], [657, 658], [663, 664],
+  [666, 680], [682, 689], [693, 696], [699, 709], [719, 719], [722, 722], [725, 765],
+  [772, 806], [817, 817], [823, 826], [828, 828], [830, 840], [845, 845], [850, 853],
+  [859, 860], [862, 863], [865, 866], [868, 868], [871, 871], [875, 881], [883, 884],
+  [887, 888], [890, 899], [903, 908], [910, 911], [913, 917], [919, 920], [922, 924],
+  [926, 926], [929, 931], [934, 934], [936, 936], [939, 943], [945, 945], [948, 961],
+  [963, 964], [967, 969], [971, 971], [973, 980],
+];
+
 function belgium(iban: string): boolean {
+  const bank = Number(iban.slice(4, 7));
+  if (!BELGIAN_BANK_CODES.some(([from, to]) => bank >= from && bank <= to)) return false;
   const body = iban.slice(4, -2);
   const check = remainder(body, 97);
   return iban.slice(-2) === String(check || 97).padStart(2, "0");

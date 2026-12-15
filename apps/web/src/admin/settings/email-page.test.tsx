@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSecretState, EmailSettingsPage } from "@reimbursements/shared/api/admin";
-import { ADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
+import { ADMIN, SUPERADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 /**
  * Admin › Email as admins see it: the page side of tests/test_email_settings.py and the
@@ -80,7 +80,7 @@ function emailPage(overrides: Partial<EmailSettingsPage> = {}): EmailSettingsPag
   };
 }
 
-const meta = { "/api/v1/meta": { body: testMeta({ user: ADMIN }) } };
+const meta = { "/api/v1/meta": { body: testMeta({ user: SUPERADMIN }) } };
 
 async function openPage() {
   const view = renderApp("/admin/email");
@@ -89,7 +89,7 @@ async function openPage() {
 }
 
 describe("Admin › Email", () => {
-  it("is in the Admin group between General and Appearance, without a key", async () => {
+  it("is between General and Appearance in administration", async () => {
     mockApi({ ...meta, [`GET ${URL}`]: { body: emailPage() } });
     await openPage();
     const sidebar = screen.getAllByRole("link").map((link) => link.textContent?.trim());
@@ -97,7 +97,7 @@ describe("Admin › Email", () => {
     expect(sidebar.slice(general, general + 3)).toEqual(["General", "Email", "Appearance"]);
   });
 
-  it("is only for template admins", async () => {
+  it("keeps form editors out", async () => {
     mockApi({
       "/api/v1/meta": {
         body: testMeta({ user: { ...ADMIN, isTemplateAdmin: false, roles: ["Formular-Editoren"] } }),

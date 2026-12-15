@@ -185,7 +185,9 @@ describe("cli settings apply, show and list", () => {
       JSON.stringify({ accentColor: "#ffff00" }),
     );
     expect(appearance.code, appearance.stderr).toBe(0);
-    expect(appearance.stderr).toContain("Links in #ffff00 are hard to read on white.");
+    expect(appearance.stderr).toContain(
+      "Links use a darker shade of #ffff00 on light backgrounds for readability.",
+    );
     expect(JSON.parse(appearance.stdout)).toMatchObject({ accentColor: "#ffff00", inUse: { custom: true } });
     const saved = await loadSettings();
     expect([saved.language, saved.operator, saved.accentColor]).toEqual(["en", "Example e.V.", "#ffff00"]);

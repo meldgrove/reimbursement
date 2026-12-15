@@ -7,12 +7,12 @@
 | Service | Address | Login |
 | --- | --- | --- |
 | PostgreSQL 17 | `localhost:55468`, database `reimbursement` | `reimbursement` / `reimbursement` |
-| Keycloak 26 | http://localhost:8106 | console `admin` / `admin`; realm `reimbursements`: `admin` / `admin` (template admin), `editor` / `editor` (form editor) |
+| Keycloak 26 | http://localhost:8106 | console `admin` / `admin`; realm `reimbursements`: `superadmin` / `superadmin` (email and updates too), `admin` / `admin` (template admin), `editor` / `editor` (form editor) |
 | ClamAV (profile `scanner`) | `localhost:3310` | none |
 
 The realm (`dev/keycloak/reimbursements-realm.json`) has the sign-in client
 `reimbursements` (secret `reimbursements-dev-client-secret`, with a group claim of full
-paths) and the groups `/reimbursements/admins` and `/reimbursements/editors`.
+paths) and the groups `/reimbursements/superadmins`, `/reimbursements/admins` and `/reimbursements/editors`.
 
 ```sh
 docker compose -f compose.dev.yaml up -d

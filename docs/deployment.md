@@ -4,7 +4,7 @@ Use `compose.yaml` for the web process, worker, scanner, migration job and updat
 Linux server with Debian 13 or later, or a similar system with systemd and apt such as
 Ubuntu 24.04. The document sandbox needs Linux 6.2 or later (Landlock ABI 3); Debian 12
 runs Linux 6.1. The file runs the published release image; `REIMBURSEMENTS_VERSION`
-names the release series, such as `0.6`, and automatic updates set it to the exact
+names the release series, such as `0.7`, and automatic updates set it to the exact
 version they install (see [automatic updates](updates.md)). The branch `stable` is at
 the newest release; `main` has changes that are not released yet. Caddy on the same
 server terminates HTTPS and routes the public hostname to the web service only. Keep
@@ -48,8 +48,20 @@ Only users with a verified email and a mapped portal group may sign in.
 
 | Environment variable | Default group | Access |
 | --- | --- | --- |
+| `KEYCLOAK_SUPERADMIN_GROUP` | None unless set | Template admin rights, email settings and software updates |
 | `KEYCLOAK_ADMIN_GROUP` | `/reimbursements/admins` | Templates, notices, all forms and claims |
 | `KEYCLOAK_EDITOR_GROUP` | `/reimbursements/editors` | Own forms and their submissions |
+
+**Upgrading from 0.6 or earlier.** Before switching images, back up PostgreSQL
+and the private files together. Keep the existing secret and sign-in provider.
+Create a separate provider group such as `/reimbursements/superadmins`, assign
+the intended administrators and set `KEYCLOAK_SUPERADMIN_GROUP` to its full path.
+Update the Compose files so web receives that variable. Sign in again and check
+Email and Updates under Administration. Existing sessions and template admins
+do not gain this access. Without a mapping, operators can still use
+[CLI settings](#operator-commands) and install updates from the server.
+Check the [updater host setup](updates.md#switch-it-on) before enabling automatic
+installs. Upgrades from Django still need the [0.4 steps](#upgrade-from-04).
 
 Set `KEYCLOAK_BASE_URL`, `KEYCLOAK_REALM`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
 Another OpenID Connect provider works too: set `OIDC_ISSUER` to its issuer URL instead
@@ -68,17 +80,17 @@ set (exactly one address), else the first `https` origin of `CSRF_TRUSTED_ORIGIN
 without a wildcard. Every origin `CSRF_TRUSTED_ORIGINS` lists, wildcards included,
 may send changes, as in 0.4. With several addresses, set `APP_URL` to the one
 registered as the redirect URI. `DJANGO_SECRET_KEY` (or `AUTH_SECRET`, which wins when
-both are set) signs the sessions and seals the secrets entered under Admin > Email: a
+both are set) signs the sessions and seals the secrets entered under Administration > Email: a
 random secret of at least 50 characters.
 
 After the first sign-in, set the operator's name and legal page (the footer of public
-pages), the app language, timezone and date format under Admin > General, and the accent
-color and favicon under Admin > Appearance. `APPROVED_DELIVERY_RECIPIENTS` lists every inbox a
+pages), the app language, timezone and date format under Administration > General, and the accent
+color and favicon under Administration > Appearance. `APPROVED_DELIVERY_RECIPIENTS` lists every inbox a
 form may send to. For staging, also set a nonempty `TEST_RECIPIENT_ALLOWLIST`; it
 restricts accounting and participant messages. Do not make production receipts
 available to staging.
 
-Set up email after the first sign-in under Admin > Email, and send a test email from
+Set up email after the first sign-in under Administration > Email, and send a test email from
 there. Forms take no claims until it is set up. Choose one provider:
 
 - **MailerSend**: enter an API token, and a sender address on a verified MailerSend
@@ -104,7 +116,7 @@ commands. See
 [operations](operations.md#monitoring-and-maintenance) for what a report contains.
 
 The `updater` service installs new versions once the server's host setup runs, and
-template admins can install them from the update button in the admin header.
+superadmins can install them from the update button in the admin header.
 [Automatic updates](updates.md#switch-it-on) explains the setup and the backups to set
 up first. Set `UPDATER_TOKEN` to a random value (`openssl rand -hex 32`): the app sends
 it, and the updater then takes requests only with it. It is recommended, not required.
@@ -185,7 +197,7 @@ Run the commands as root (`sudo -i`).
 Deploy, then sign in at `/admin/`. Replace the initial privacy setup text with your
 operator's notice, review the template declaration, and create a form with an
 approved recipient, support address and required internal values. Set up email under
-Admin > Email ([above](#application-settings)) or with
+Administration > Email ([above](#application-settings)) or with
 [`cli settings`](#operator-commands). Then run
 `docker compose run --rm -T migrate cli verify-setup --to <an approved inbox>`.
 It sends a synthetic claim through the scanner, document sandbox, the email provider
@@ -276,10 +288,10 @@ What changes:
   support to answer such questions from the admin area, so that nobody submits again.
 - Everyone in the admin area signs in once more.
 - Email keeps working as it did: at its first start, 0.5.1 copies the MailerSend
-  variables and the addresses from `.env` into Admin > Email, which 0.5 adds
+  variables and the addresses from `.env` into Administration > Email, which 0.5 adds
   (MailerSend or an SMTP server, and the participant confirmation's text), and the
-  operator and the legal page into Admin > General. Later versions do not. A server that
-  ran a 0.4 preview with Admin > Email keeps its settings there; keep `DJANGO_SECRET_KEY`
+  operator and the legal page into Administration > General. Later versions do not. A server that
+  ran a 0.4 preview with Administration > Email keeps its settings there; keep `DJANGO_SECRET_KEY`
   in `.env`, so the secrets entered there still open when `AUTH_SECRET` differs. 0.4
   ignores the page's table if you go back.
 - The admin area is the app frame of the other Meldgrove apps. Its pages have new
@@ -296,7 +308,7 @@ call `python`: a stand-in named `python` runs them, and the operator commands of
 (`claim_status`, `purge_expired`, `reconcile_deliveries`, `retry_claim`,
 `verify_setup`, `verify_storage`) as their `cli` commands. A server on the Preview
 channel therefore installs the newest version by itself, past 0.5.1: choose Stable under
-Admin > Updates before.
+Administration > Updates before.
 
 To go back to 0.4:
 
@@ -312,7 +324,7 @@ To go back to 0.4:
    everyone signs in again, and open drafts are lost again. Change scheduled `cli`
    commands back to `python manage.py`.
 4. Start the updater again (`docker compose up -d updater`) only once you want
-   updates again. On the Preview channel, choose Stable under Admin > Updates right
+   updates again. On the Preview channel, choose Stable under Administration > Updates right
    after: Preview installs 0.5 again within the hour, while Stable never installs a
    new series by itself.
 
@@ -331,7 +343,7 @@ describes the commands for claims and storage.
 
 ### Settings
 
-`cli settings` sets what Admin > Email, Admin > General and Admin > Appearance set,
+`cli settings` sets what Administration > Email, Administration > General and Administration > Appearance set,
 without a browser. It runs the same code as the pages: the same checks, the same
 encryption, and an entry in the audit log (`portal_operation`) with the actor
 `operator` and the command.
@@ -341,7 +353,7 @@ encryption, and an entry in the audit log (`portal_operation`) with the actor
 | `cli settings list [--json]` | Each setting: set, not set or incomplete, with hints; never a secret |
 | `cli settings show <name>` | What the page shows, as JSON |
 | `cli settings apply <name>` | Saves the JSON body on stdin that the page sends; then prints what `show` prints |
-| `cli settings test email --to <address>` | Sends the test email of Admin > Email |
+| `cli settings test email --to <address>` | Sends the test email of Administration > Email |
 
 The names are `email`, `general` and `appearance`. None of them is a list, so there is
 no `--id` and no `cli settings remove`. The app issues no tokens to other apps, so there
@@ -429,7 +441,7 @@ update button in the admin header.
 A server that still has its email settings, operator or legal page only in `.env` (0.5.0
 or older) first runs 0.5.1 once with 0.5.1's Compose file (`git fetch --tags` and
 `git checkout v0.5.1`, afterwards `git checkout stable`). It copies them into the
-database, and Admin > Email and Admin > General then name the lines that can go from
+database, and Administration > Email and Administration > General then name the lines that can go from
 `.env`. Later versions do not read them.
 
 Servers set up before `compose.yaml` published the port have a `compose.override.yaml`

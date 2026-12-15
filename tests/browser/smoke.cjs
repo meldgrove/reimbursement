@@ -41,8 +41,10 @@ fs.mkdirSync(output, { recursive: true });
       await page.locator("#id_city").fill("Berlin");
       await page.locator("#id_email").fill("participant@example.invalid");
       await page.locator("#id_iban").fill("DE89370400440532013000");
-      if (await page.locator("#id_purpose_0").count()) await page.locator("#id_purpose_0").check();
-      else assert.equal(await page.locator('#id_purpose[type="hidden"]').count(), 1);
+      if (await page.locator("#id_purpose_0").count()) {
+        await page.locator('label[for="id_purpose_0"]').click();
+        assert.equal(await page.locator("#id_purpose_0").isChecked(), true);
+      } else assert.equal(await page.locator('#id_purpose[type="hidden"]').count(), 1);
       assert.equal(await page.locator(".expense-card").count(), 0);
       await page.locator("#review-button").click();
       assert.equal(await page.locator("#review-panel").isVisible(), false);
@@ -122,6 +124,7 @@ fs.mkdirSync(output, { recursive: true });
       }
       await page.locator("#review-button").click();
       await page.locator("#review-panel").waitFor({ state: "visible" });
+      assert.equal(await page.locator(".steps [aria-current=step]").getAttribute("id"), "step-review");
       assert.match(
         await page.locator("#review-content").innerText(),
         signatureMode === "mileage" ? /60,00/ : /30,30/,

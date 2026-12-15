@@ -234,10 +234,10 @@ describe("appearance", () => {
     expect(await meta()).toBe("");
   });
 
-  it("warns that links in a light accent are hard to read", async () => {
+  it("explains how links stay readable with a light accent", async () => {
     const light = await request("POST", APPEARANCE, { user: admin, body: { accentColor: "#facc15" } });
     expect(light.body.warning).toBe(
-      "Links in #facc15 are hard to read on white. A darker color reads better.",
+      "Links use a darker shade of #facc15 on light backgrounds for readability.",
     );
     expect((await loadSettings()).accentColor).toBe("#facc15");
     const dark = await request("POST", APPEARANCE, { user: admin, body: { accentColor: "#1d4ed8" } });

@@ -92,13 +92,13 @@ export function testApp() {
  * API tests act as a user through the x-test-user header, instead of a
  * session from the sign-in provider (auth tests use the fake provider).
  */
-export function signInWithTestHeader() {
+export function signInWithTestHeader(superadminId?: () => number) {
   const original = authentication.resolve;
   authentication.resolve = async (c) => {
     const id = Number(c.req.header("x-test-user") ?? 0);
     if (!id) return original(c);
     const [user] = await getDb().select().from(users).where(eq(users.id, id));
-    return user && user.isActive ? user : null;
+    return user && user.isActive ? { ...user, superadmin: superadminId?.() === id } : null;
   };
   return () => {
     authentication.resolve = original;

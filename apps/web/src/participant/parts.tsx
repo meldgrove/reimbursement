@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@meldgrove/ui/utils";
 import { useT } from "@/i18n";
 
@@ -21,7 +22,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="flex items-start gap-4 border-b p-5 sm:p-6">
-      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">
+      <span className="bg-primary/10 text-link flex size-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold">
         {number}
       </span>
       <div className="grid gap-1">
@@ -59,28 +60,33 @@ export function Steps({ current }: { current: 1 | 2 | 3 }) {
   const t = useT();
   const steps = [t("Details & receipts"), t("Review & sign"), t("Submitted")];
   return (
-    <ol className="steps flex flex-wrap items-center gap-2 text-sm sm:gap-3" aria-label={t("Progress")}>
+    <ol
+      className="steps grid grid-cols-3 gap-2 text-xs sm:flex sm:items-center sm:gap-3 sm:text-sm"
+      aria-label={t("Progress")}
+    >
       {steps.map((label, index) => {
         const active = index + 1 === current;
+        const done = index + 1 < current;
         return (
           <li
             key={label}
             id={index === 0 ? "step-details" : index === 1 ? "step-review" : undefined}
             className={cn(
-              "flex items-center gap-2 rounded-full border px-3 py-1",
-              active
-                ? "active border-primary bg-primary/10 text-foreground font-medium"
-                : "text-muted-foreground",
+              "flex flex-col items-center gap-2 text-center text-balance sm:flex-row sm:not-last:flex-1 sm:not-last:after:h-px sm:not-last:after:flex-1 sm:not-last:after:bg-border",
+              active && "active font-medium",
+              !active && !done && "text-muted-foreground",
             )}
             aria-current={active ? "step" : undefined}
           >
             <span
               className={cn(
-                "flex size-5 items-center justify-center rounded-full text-xs",
-                active ? "bg-primary text-primary-foreground" : "bg-muted",
+                "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                active && "border-primary bg-primary text-primary-foreground",
+                done && "border-link/40 bg-primary/10 text-link",
+                !active && !done && "bg-background",
               )}
             >
-              {index + 1}
+              {done ? <Check className="size-4" aria-hidden="true" /> : index + 1}
             </span>
             {label}
           </li>

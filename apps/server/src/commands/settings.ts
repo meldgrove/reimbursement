@@ -1,13 +1,13 @@
 /**
- * `cli settings`: Admin > Email, General and Appearance without a browser
- * (meldgrove-master docs/settings.md; docs/deployment.md, Operator commands).
+ * `cli settings`: Administration > Email, General and Appearance without a browser
+ * (docs/deployment.md, Operator commands).
  *
  * Each subcommand calls the function the admin page's route calls
  * (services/email-settings.ts, services/general-settings.ts), so a setting passes the
- * same checks, is sealed the same way and leaves the same audit entry. The command acts
- * as the operator: an actor that only this module creates, with a template admin's
- * rights, logged as `operator` with the command. Secrets come only on stdin, in the
- * JSON body the page sends; nothing prints or logs them (the pages show none either).
+ * same checks, is sealed the same way and leaves the same audit entry. Only this module
+ * creates the operator actor. The audit log records `operator` and the command.
+ * Secrets come only on stdin in the JSON body the page sends. The command never
+ * prints or logs them.
  */
 import type { ReadStream } from "node:tty";
 import { parseArgs } from "node:util";
@@ -30,7 +30,7 @@ const USAGE = `Usage:
   cli settings list [--json]                  every setting: set or not, hints, never a secret
   cli settings show <name>                    what the admin page shows, as JSON
   cli settings apply <name> < body.json       saves the JSON body the admin page sends
-  cli settings test email --to <address>      sends the test email of Admin > Email
+  cli settings test email --to <address>      sends the test email of Administration > Email
 Names: ${SETTING_NAMES.join(", ")}. None of them is a list, so there is no --id and no remove.
 Secrets go only into the body on stdin. docs/deployment.md (Operator commands) has a body for each name.`;
 
@@ -259,7 +259,8 @@ async function test(args: string[]) {
 }
 
 registerCommand("settings", {
-  usage: "settings list|show|apply|test <name>   Admin > Email, General and Appearance (cli settings help)",
+  usage:
+    "settings list|show|apply|test <name>   Administration > Email, General and Appearance (cli settings help)",
   run: async (args) => {
     const [subcommand, ...rest] = args;
     switch (subcommand) {

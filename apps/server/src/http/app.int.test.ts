@@ -118,7 +118,7 @@ describe("meta", () => {
     await saveSettings({ language: "en", dateFormat: "Y-m-d", numberFormat: "us", accentColor: "#0f766e" });
     const { body } = await request("GET", "/api/v1/meta");
     expect(body).toMatchObject({
-      appName: "Meldgrove Reimbursement",
+      appName: "Meldgrove Reimbursements",
       user: null,
       updatesButton: false,
       settings: {
@@ -247,8 +247,9 @@ describe("participant sessions", () => {
 // the client declared its length or sent it in chunks.
 describe("a body too large", () => {
   let restore: () => void;
+  let superadminId: number;
   beforeAll(() => {
-    restore = signInWithTestHeader();
+    restore = signInWithTestHeader(() => superadminId);
   });
   afterAll(() => restore());
 
@@ -303,7 +304,8 @@ describe("a body too large", () => {
     return { status: response.status, body: (await response.json()) as unknown };
   }
 
-  const cases: [string, () => Promise<{ path: string; bytes: Uint8Array; type: string; admin?: boolean }>][] =
+  type AsAdmin = true | "superadmin";
+  const cases: [string, () => Promise<{ path: string; bytes: Uint8Array; type: string; admin?: AsAdmin }>][] =
     [
       [
         "a participant's upload",
@@ -369,7 +371,7 @@ describe("a body too large", () => {
           path: "/api/v1/admin/updates/install",
           bytes: json(200_000),
           type: "application/json",
-          admin: true,
+          admin: "superadmin",
         }),
       ],
       [
@@ -382,7 +384,11 @@ describe("a body too large", () => {
     await saveSettings({ language: "en" });
     const { path, bytes, type, admin } = await setUp();
     const headers: Record<string, string> = {};
-    if (admin) headers["x-test-user"] = String((await createUser("admin", [TEMPLATE_ADMIN])).id);
+    if (admin) {
+      const user = await createUser("admin", [TEMPLATE_ADMIN]);
+      superadminId = admin === "superadmin" ? user.id : -1;
+      headers["x-test-user"] = String(user.id);
+    }
     expect(await send(path, bytes, type, true, headers)).toEqual({ status: 413, body: TOO_LARGE });
     expect(await send(path, bytes, type, false, headers)).toEqual({ status: 413, body: TOO_LARGE });
   });

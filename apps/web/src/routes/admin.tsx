@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
-import { Receipt } from "lucide-react";
-import { AppFrame, type FrameLink, type NavGroup, type SearchResult } from "@meldgrove/ui/app-frame";
+import { appIcons } from "@/app-icons";
+import { AppFrame, type FrameLink, type SearchResult } from "@meldgrove/ui/app-frame";
 import { useThemePreference } from "@meldgrove/ui/theme";
 import { UpdateButton } from "@meldgrove/ui/updates";
 import { APP_SHORT_NAME } from "@reimbursements/shared/constants";
@@ -9,7 +9,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { metaQuery, useMe, useMeta } from "@/lib/meta";
 import { queryClient } from "@/lib/query";
-import { breadcrumbsFor, navigationFor, SETTINGS_PATH } from "@/admin/navigation";
+import { breadcrumbsFor, navigationFor, SETTINGS_PATH, START_PATH } from "@/admin/navigation";
 import { useRecordNameFor } from "@/admin/record-name";
 import { AdminUpdates } from "@/admin/updates";
 import { rootRoute } from "./root";
@@ -40,18 +40,16 @@ export function AdminLayout() {
   const meta = useMeta();
   const me = useMe();
   const router = useRouter();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, href } = useRouterState({ select: (state) => state.location });
   const record = useRecordNameFor(pathname);
   const [theme, setTheme] = useThemePreference();
   useEffect(() => {
     document.documentElement.lang = "en";
-    document.title = `${APP_SHORT_NAME} · ${meta.appName}`;
+    document.title = meta.appName;
   }, [meta.appName]);
 
-  const nav: NavGroup[] = navigationFor(me).map((group) => ({
-    label: group.label,
-    items: group.items.map((item) => ({ label: item.label, href: item.to, shortcut: item.shortcut })),
-  }));
+  const nav = navigationFor(me);
+  const name = me.name.trim();
   const breadcrumbs = breadcrumbsFor(pathname, { items: nav.flatMap((group) => group.items), record });
 
   const signOut = async () => {
@@ -65,19 +63,15 @@ export function AdminLayout() {
   return (
     <AdminUpdates>
       <AppFrame
-        app={{ name: APP_SHORT_NAME, icon: <Receipt /> }}
+        app={{ name: APP_SHORT_NAME, icon: appIcons.reimbursements, href: START_PATH }}
         nav={nav}
-        pathname={pathname}
+        pathname={href}
         link={AppLink}
         navigate={(href) => {
           const url = new URL(href, window.location.origin);
           void router.navigate({ to: url.pathname, search: Object.fromEntries(url.searchParams) as never });
         }}
-        user={{
-          name: me.name,
-          email: me.email,
-          detail: me.isTemplateAdmin ? "Template admin" : "Form editor",
-        }}
+        user={{ name: !name || /^[^\s@]+@[^\s@]+$/.test(name) ? "Account" : name }}
         theme={theme}
         onThemeChange={setTheme}
         settingsHref={SETTINGS_PATH}
@@ -88,7 +82,7 @@ export function AdminLayout() {
           allResultsHref: (query) => `/admin/search?q=${encodeURIComponent(query)}`,
         }}
         // The sign-in provider's account page is on the person's settings page, not here.
-        headerEnd={meta.updatesButton ? <UpdateButton /> : null}
+        headerEnd={me.isSuperadmin && meta.updatesButton ? <UpdateButton /> : null}
       >
         <Outlet />
       </AppFrame>
@@ -116,8 +110,13 @@ export const adminRoute = createRoute({
   component: AdminLayout,
 });
 
-/** `beforeLoad` of pages for template admins: others see "not found" (the server checks it too). */
+/** Page guards send people without access to Claims. The server checks every request too. */
 export async function requireTemplateAdmin({ context }: { context: { queryClient: QueryClient } }) {
   const meta = await context.queryClient.ensureQueryData(metaQuery);
-  if (!meta.user?.isTemplateAdmin) throw redirect({ to: "/admin/claims" });
+  if (!meta.user?.isTemplateAdmin) throw redirect({ to: START_PATH });
+}
+
+export async function requireSuperadmin({ context }: { context: { queryClient: QueryClient } }) {
+  const meta = await context.queryClient.ensureQueryData(metaQuery);
+  if (!meta.user?.isSuperadmin) throw redirect({ to: START_PATH });
 }

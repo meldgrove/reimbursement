@@ -219,8 +219,9 @@ describe("taking over the database of the Django version", () => {
     ]);
   });
 
-  it("takes over a database of a 0.4.2 preview with Admin > Email, and keeps its settings", async () => {
-    await loadFixture();
+  const legacyAccent = "0019_accent_follows_meldgrove";
+  it.each([legacyAccent, "0019_accent_color_help"])("keeps email settings after %s", async (accent) => {
+    await loadFixture((sql) => sql.replace(legacyAccent, accent));
     // Django's migration 0020_email_settings as `manage.py sqlmigrate portal 0020` prints it,
     // and a row as Admin > Email of 0.4.2 saved it.
     await withClient(DJANGO, async (client) => {
@@ -253,9 +254,9 @@ describe("taking over the database of the Django version", () => {
       ).rows,
       records: (
         await client.query(
-          "select count(*)::int as count from django_migrations where name = '0020_email_settings'",
+          "select name from django_migrations where app = 'portal' and name >= '0019' order by name",
         )
-      ).rows,
+      ).rows.map((row) => row.name),
     }));
     expect(after.settings).toEqual([
       {
@@ -266,7 +267,9 @@ describe("taking over the database of the Django version", () => {
         confirmation_texts: { de: { subject: "Eingang {reference}" } },
       },
     ]);
-    expect(after.records).toEqual([{ count: 1 }]);
+    // Keep the installed version's name and the 0.4 name for a rollback. Both
+    // versions of Django require their own migration 0019 before email settings.
+    expect(after.records).toEqual([...new Set([accent, legacyAccent, "0020_email_settings"])]);
   });
 
   it("refuses a database of 0.2 or older, and changes nothing", async () => {

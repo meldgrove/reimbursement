@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { breadcrumbsFor, navigationFor } from "./navigation";
 
 describe("admin navigation", () => {
-  it("shows the Admin group to template admins only, with keys for Claims and Forms", () => {
+  it("keeps administration separate and gives only Claims and Forms shortcuts", () => {
     expect(
-      navigationFor({ isTemplateAdmin: false }).flatMap((group) => group.items.map((item) => item.label)),
+      navigationFor({ isTemplateAdmin: false, isSuperadmin: false }).flatMap((group) =>
+        group.items.map((item) => item.label),
+      ),
     ).toEqual(["Claims", "Forms"]);
-    const groups = navigationFor({ isTemplateAdmin: true });
-    expect(groups[1]?.label).toBe("Admin");
+    const groups = navigationFor({ isTemplateAdmin: true, isSuperadmin: true });
+    expect(groups[1]?.admin).toBe(true);
     expect(groups[1]?.items.map((item) => item.label)).toEqual([
       "General",
       "Email",
@@ -24,8 +26,8 @@ describe("admin navigation", () => {
   });
 
   it("names the place of a page in its breadcrumbs", () => {
-    const items = navigationFor({ isTemplateAdmin: true }).flatMap((group) =>
-      group.items.map((item) => ({ label: item.label, href: item.to })),
+    const items = navigationFor({ isTemplateAdmin: true, isSuperadmin: true }).flatMap(
+      (group) => group.items,
     );
     expect(breadcrumbsFor("/admin/claims", { items })).toEqual([{ label: "Claims" }]);
     expect(breadcrumbsFor("/admin/claims/abc", { items, record: "R-2026-0001" })).toEqual([

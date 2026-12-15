@@ -1,5 +1,5 @@
 /** The product name, the same in every language and deployment. */
-export const APP_NAME = "Meldgrove Reimbursement";
+export const APP_NAME = "Meldgrove Reimbursements";
 /** The short name in the app frame's sidebar. */
 export const APP_SHORT_NAME = "Reimbursements";
 /** The app's repository: the About card and the sign-in page say it is part of Meldgrove. */

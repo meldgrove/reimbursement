@@ -17,6 +17,26 @@ env:
   NODE_VERSION: "26.13.0"
 
 jobs:
+  history:
+    name: Scan Git history for secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify Gitleaks and scan the full branch including merges
+        env:
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "$SHA256  $archive" | sha256sum --check
+          tar -C "$RUNNER_TEMP" -xzf "$archive" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --redact=100 --no-banner --log-opts="--diff-merges=first-parent HEAD"
+
   checks:
     # The ruleset of main requires this check by name: rename both together.
     name: Checks and production image
@@ -219,6 +239,7 @@ jobs:
             -e DEPLOYMENT_ENV=development
             -e DATABASE_URL="$DEV_POSTGRES_URL"
             -e APP_URL="http://localhost:$WEB_PORT"
+            -e KEYCLOAK_SUPERADMIN_GROUP=/reimbursements/superadmins
             -e KEYCLOAK_BASE_URL=http://localhost:8106 -e KEYCLOAK_REALM=reimbursements
             -e OIDC_CLIENT_ID=reimbursements -e OIDC_CLIENT_SECRET=reimbursements-dev-client-secret
             -e MAIL_DELIVERY_MODE=local -e UPLOAD_SCANNER=disabled
@@ -251,7 +272,9 @@ jobs:
         env:
           BASE_URL: http://localhost:${{ env.WEB_PORT }}
         run: |
-          node tests/browser/sign-in.cjs
+          CHECK_ADMIN_ACCESS=superadmin KEYCLOAK_USERNAME=superadmin KEYCLOAK_PASSWORD=superadmin \
+            ADMIN_STORAGE_STATE="$RUNNER_TEMP/superadmin-session.json" node tests/browser/sign-in.cjs
+          CHECK_ADMIN_ACCESS=admin node tests/browser/sign-in.cjs
           node tests/browser/admin-form-recovery.cjs
 
       - name: Setup check
@@ -279,7 +302,7 @@ jobs:
     name: Compose files of the newest release
     permissions:
       contents: read
-    uses: meldgrove/.github/.github/workflows/compose-compat.yml@be24d5a706d2e266492e3e910a23cde3d04aef36 # v1.2.1
+    uses: meldgrove/.github/.github/workflows/compose-compat.yml@f7e98678028626b5da19ab41ca87fd25b1d990ba # v1.4.0
     with:
       version_variable: REIMBURSEMENTS_VERSION
       env_file: .github/compose-compat.env
