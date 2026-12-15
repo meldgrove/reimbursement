@@ -61,11 +61,16 @@ function writeCookie(c: Context, name: string, token: string, expiresAt: Date) {
  * user was turned off meanwhile. A new sign-in replaces the session the
  * browser had. Sets the user's last_login, as Django did.
  */
-export async function startSession(c: Context, user: Pick<User, "id">, idToken = ""): Promise<Date | null> {
+export async function startSession(
+  c: Context,
+  user: Pick<User, "id">,
+  idToken = "",
+  superadminGroup?: string,
+): Promise<Date | null> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + config().ADMIN_SESSION_SECONDS * 1000);
   await endSession(c);
-  const started = await getDb().transaction(async (tx) => {
+  const started = await q().transaction(async (tx) => {
     const [active] = await tx
       .select({ id: users.id })
       .from(users)
@@ -74,24 +79,32 @@ export async function startSession(c: Context, user: Pick<User, "id">, idToken =
       // deadlock on last_login. This one waits for the other.
       .for("no key update");
     if (!active) return false;
-    await tx
-      .insert(sessions)
-      .values({ id: tokenHash(token), kind: "admin", userId: user.id, expiresAt, idToken });
+    await tx.insert(sessions).values({
+      id: tokenHash(token),
+      kind: "admin",
+      userId: user.id,
+      expiresAt,
+      idToken,
+      data: superadminGroup ? { superadminGroup, issuer: config().oidcIssuer } : {},
+    });
     await tx.update(users).set({ lastLogin: new Date() }).where(eq(users.id, user.id));
     return true;
   });
   if (!started) return null;
-  await getDb().delete(sessions).where(lt(sessions.expiresAt, new Date()));
+  await q().delete(sessions).where(lt(sessions.expiresAt, new Date()));
   writeCookie(c, adminCookie(), token, expiresAt);
   return expiresAt;
 }
 
+/** An ordinary session, including one created before an upgrade, never inherits elevated access. */
+export type SessionUser = User & { superadmin?: boolean };
+
 /** The signed-in user of the request and the provider's ID token of the session, or null. */
-export async function currentSession(c: Context): Promise<{ user: User; idToken: string } | null> {
+export async function currentSession(c: Context): Promise<{ user: SessionUser; idToken: string } | null> {
   const token = readToken(c, adminCookie());
   if (!token) return null;
   const [row] = await getDb()
-    .select({ user: users, idToken: sessions.idToken })
+    .select({ user: users, idToken: sessions.idToken, data: sessions.data })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(
@@ -102,7 +115,11 @@ export async function currentSession(c: Context): Promise<{ user: User; idToken:
         eq(users.isActive, true),
       ),
     );
-  return row ?? null;
+  if (!row) return null;
+  const group = row.data.superadminGroup;
+  if (group && (group !== config().KEYCLOAK_SUPERADMIN_GROUP || row.data.issuer !== config().oidcIssuer))
+    return null;
+  return { user: { ...row.user, superadmin: Boolean(group) }, idToken: row.idToken };
 }
 
 /** Ends the request's admin session; returns the provider's ID token it had. */
@@ -110,7 +127,7 @@ export async function endSession(c: Context): Promise<string> {
   const token = readToken(c, adminCookie());
   deleteCookie(c, adminCookie(), { path: "/", secure: secureCookies() });
   if (!token) return "";
-  const [row] = await getDb()
+  const [row] = await q()
     .delete(sessions)
     .where(and(eq(sessions.id, tokenHash(token)), eq(sessions.kind, "admin")))
     .returning({ idToken: sessions.idToken });

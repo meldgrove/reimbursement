@@ -1,5 +1,5 @@
 import { createRoute, redirect } from "@tanstack/react-router";
-import { adminRoute, requireTemplateAdmin } from "@/routes/admin";
+import { adminRoute, requireSuperadmin, requireTemplateAdmin } from "@/routes/admin";
 import { SettingsPage } from "./settings-page";
 import { ClaimsPage } from "./claims/claims-page";
 import { ClaimPage } from "./claims/claim-page";
@@ -22,8 +22,8 @@ import type { ClaimsSearch, FormsSearch } from "./api";
 
 /**
  * The admin area's pages, all in the app frame (routes/admin.tsx). Claims and
- * Forms for template admins and form editors; the Admin group for template
- * admins only (the server checks every role too). Lists keep their filters
+ * Forms for staff, administration for template admins and integration
+ * settings for superadmins. The server checks each role. Lists keep their filters
  * in the address, as Django's change lists did.
  */
 
@@ -165,7 +165,7 @@ export const generalRoute = createRoute({
 export const emailRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/email",
-  beforeLoad: requireTemplateAdmin,
+  beforeLoad: requireSuperadmin,
   component: EmailPage,
 });
 
@@ -179,7 +179,7 @@ export const appearanceRoute = createRoute({
 export const updatesRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/updates",
-  beforeLoad: requireTemplateAdmin,
+  beforeLoad: requireSuperadmin,
   component: UpdatesPage,
 });
 

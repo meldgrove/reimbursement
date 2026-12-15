@@ -140,7 +140,7 @@ export function appearanceFromJson(input: Record<string, unknown>): AppearanceIn
 
 /**
  * Checks and saves the Appearance form (POST /admin/settings/appearance); the answer is
- * the page with a warning for a hard-to-read accent. Throws a 422 with the field errors.
+ * the page with a note when links use a darker shade. Throws a 422 with the field errors.
  */
 export async function saveAppearance(input: AppearanceInput, actor: SettingsActor): Promise<AppearancePage> {
   const errors: Record<string, string> = {};
@@ -173,7 +173,7 @@ export async function saveAppearance(input: AppearanceInput, actor: SettingsActo
   });
   const warning =
     accent && hardToRead(accent)
-      ? `Links in ${accent} are hard to read on white. A darker color reads better.`
+      ? `Links use a darker shade of ${accent} on light backgrounds for readability.`
       : undefined;
   return appearancePage(saved, warning);
 }

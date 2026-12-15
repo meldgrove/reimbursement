@@ -26,7 +26,7 @@ import { emailQuery } from "../api";
 import { FormRow, ToneBadge, fieldErrors } from "../parts";
 
 /**
- * Admin › Email (template admins): the provider that sends email to Finance and to
+ * Admin › Email (superadmins): the provider that sends email to Finance and to
  * participants, its credentials, the participant confirmation, and a test email
  * (portal/admin_email.py of the Django version). A saved secret is never shown again:
  * its field stays empty, and typing a new one replaces it. The operator sets the same

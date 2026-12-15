@@ -1,5 +1,5 @@
 /**
- * Admin > Email (EmailSettingsAdmin of portal/admin.py and portal/admin_email.py of the
+ * Administration > Email (EmailSettingsAdmin of portal/admin.py and portal/admin_email.py of the
  * Django version): what the page shows, how a save is checked, and the test email. The
  * admin routes (modules/admin/email.ts) and `cli settings` (commands/settings.ts) both
  * call these, so a setting saved either way passes the same checks, is sealed the same
@@ -324,7 +324,7 @@ export async function sendTest(
     replyTo: connection.replyTo || connection.sender,
     recipient,
     subject: `Test email from ${APP_NAME}`,
-    text: `This is a test email from ${APP_NAME}, sent from Admin > Email.\n\nIt came through ${connection.name} from ${connection.sender}. Participants and Finance receive their emails the same way.\n`,
+    text: `This is a test email from ${APP_NAME}, sent from Administration > Email.\n\nIt came through ${connection.name} from ${connection.sender}. Participants and Finance receive their emails the same way.\n`,
   };
   if (connection.ready && connection.provider === emailConnection.SMTP) {
     // Within the admin's request, so a slow SMTP server cannot hold it for long.

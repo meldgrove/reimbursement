@@ -165,6 +165,11 @@ describe("validate", () => {
       document.getPage(0).node.set(PDFName.of("AA"), document.context.obj({}));
     });
     await expectCode(validateFile(file("aa.pdf", pageAction), directory, "receipt"), "pdf_active_content");
+    const script = await pdfWith((document) => {
+      const action = document.context.obj({ S: "JavaScript", JS: PDFString.of("void 0") });
+      document.catalog.set(PDFName.of("OpenAction"), document.context.register(action));
+    });
+    await expectCode(validateFile(file("open.pdf", script), directory, "receipt"), "pdf_active_content");
     const remote = await pdfWith((document) => {
       const action = document.context.obj({ S: "GoToR", F: PDFString.of("other.pdf") });
       document.catalog.set(PDFName.of("OpenAction"), document.context.register(action));
@@ -278,7 +283,7 @@ describe("build", () => {
     expect(result).toMatchObject({ pages: 4, dpi: 160, quality: 85 });
     const document = await PDFDocument.load(readFileSync(output), { updateMetadata: false });
     expect(document.getTitle()).toBe("Reimbursement TEST");
-    expect(document.getProducer()).toBe("Meldgrove Reimbursement");
+    expect(document.getProducer()).toBe("Meldgrove Reimbursements");
     const outlines = document.catalog.lookup(PDFName.of("Outlines"), PDFDict);
     const titles: string[] = [];
     const pages: number[] = [];

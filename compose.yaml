@@ -49,6 +49,7 @@ x-application: &application
     OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-groups}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set the sign-in client ID}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set the sign-in client secret}
+    KEYCLOAK_SUPERADMIN_GROUP: ${KEYCLOAK_SUPERADMIN_GROUP:-}
     KEYCLOAK_ADMIN_GROUP: ${KEYCLOAK_ADMIN_GROUP:-/reimbursements/admins}
     KEYCLOAK_EDITOR_GROUP: ${KEYCLOAK_EDITOR_GROUP:-/reimbursements/editors}
     # Email, the operator and the legal page are set under Admin > Email and General, or
@@ -73,7 +74,7 @@ x-application: &application
     SENTRY_DSN: ${SENTRY_DSN:-}
     SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
     SENTRY_RELEASE: ${SENTRY_RELEASE:-}
-    # The updater's API for the admins' update button. An empty value falls back to the
+    # The updater's API for the superadmins' update button. An empty value falls back to the
     # default here, so it cannot switch the button off.
     UPDATER_URL: ${UPDATER_URL:-http://updater:8080}
     # Sent with every request to the updater, which then requires it (API_TOKEN below).
@@ -152,13 +153,13 @@ services:
       timeout: 10s
       retries: 5
 
-  # Automatic updates and the admins' update button (docs/updates.md). It checks for new
+  # Automatic updates and the superadmins' update button (docs/updates.md). It checks for new
   # versions always, and installs them once the server runs `updater host-setup`: the
   # server then sets REIMBURSEMENTS_VERSION to the version, pulls it, runs
   # `docker compose up --wait`, and rolls back if it fails. Only the app reaches its API
   # on port 8080: never publish the port.
   updater:
-    image: ghcr.io/meldgrove/updater:0.2
+    image: ghcr.io/meldgrove/updater:${UPDATER_VERSION:-0.3.1}
     restart: unless-stopped
     mem_limit: 64m
     environment:

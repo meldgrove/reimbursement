@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import { ADMIN, testMeta } from "@/test-utils";
+import { SUPERADMIN, testMeta } from "@/test-utils";
 import { AdminUpdates } from "./updates";
 
 const provided = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
@@ -17,7 +17,7 @@ vi.mock("@meldgrove/ui/updates", () => ({
 describe("the update status", () => {
   it("takes the app's timezone and the locale of its date format", async () => {
     const queryClient = new QueryClient();
-    const meta = testMeta({ user: ADMIN });
+    const meta = testMeta({ user: SUPERADMIN });
     queryClient.setQueryData(["meta"], {
       ...meta,
       settings: { ...meta.settings, timezone: "America/New_York", dateFormat: "m/d/Y" },

@@ -1,0 +1,19 @@
+# Exact historical matches only. CI health checks, synthetic test fixtures,
+# a network hash and the fixed MailerSend setup ping. Scan future changes.
+2644cb16c156198de154739350e98f0becdd15a8:portal/services/mailersend.py:generic-api-key:79
+489e057894a45f97695478a8dd20e4c18089632a:apps/server/src/services/network-budget.int.test.ts:generic-api-key:22
+7b8437c8cdc6ca029a69bf7ddc35d3ca4c3e087e:apps/server/src/encryption.test.ts:generic-api-key:10
+7c2f0725454ae6262f01f099fc2f79a31e7b63d2:.github/workflows/ci.yaml:curl-auth-header:117
+7c2f0725454ae6262f01f099fc2f79a31e7b63d2:.github/workflows/ci.yaml:curl-auth-header:123
+7c2f0725454ae6262f01f099fc2f79a31e7b63d2:apps/server/src/encryption.test.ts:generic-api-key:10
+7c2f0725454ae6262f01f099fc2f79a31e7b63d2:apps/server/src/services/mailersend.ts:generic-api-key:194
+7c2f0725454ae6262f01f099fc2f79a31e7b63d2:apps/server/src/services/network-budget.int.test.ts:generic-api-key:22
+993843b182aa32b407ab370c38fcc54ce96b7f30:apps/server/src/modules/updates.int.test.ts:generic-api-key:14
+9b93f9abf831766c5de4a7a4349ca196241b35e5:apps/server/src/services/network-budget.int.test.ts:generic-api-key:22
+bd826339e61764105318d7b1fdca68b8ff088eda:.github/workflows/ci.yaml:curl-auth-header:101
+beb9d7707afc7c8f8e0a378e093b148111430fd0:portal/services/mailersend.py:generic-api-key:79
+c0acb413400208262b6b0603ca712e32b5f705a0:apps/server/src/services/mailersend.ts:generic-api-key:171
+e10ec454251a470c0d2ab08957534651e34f3a3c:.github/workflows/ci.yaml:curl-auth-header:128
+e53800cdb33bb0d09370a1ea9eaa095a841d090d:apps/server/src/modules/updates.int.test.ts:generic-api-key:14
+f5a3917f3eb6fd2e0be337827092d068c22d018d:.github/workflows/ci.yaml:curl-auth-header:109
+f5a3917f3eb6fd2e0be337827092d068c22d018d:.github/workflows/ci.yaml:curl-auth-header:112

@@ -290,7 +290,7 @@ function Editor({ editor, editorKey: key }: { editor: FormEditor; editorKey: str
                     href={form.link}
                     target="_blank"
                     rel="noopener"
-                    className="font-medium break-all underline-offset-4 hover:underline"
+                    className="font-medium break-all text-link underline-offset-4 hover:underline"
                   >
                     {new URL(form.link, window.location.origin).href}
                   </a>

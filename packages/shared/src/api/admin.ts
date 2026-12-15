@@ -246,7 +246,7 @@ export type AppearancePage = {
   /** The colors in use, light and dark (the standard ones without an accent). */
   inUse: { custom: boolean; light: string; dark: string };
   favicon: { custom: boolean; url: string; type: string };
-  /** A warning after saving, e.g. that links in a light color are hard to read. */
+  /** A warning after saving, e.g. that the app darkens a pale accent for links. */
   warning?: string;
 };
 

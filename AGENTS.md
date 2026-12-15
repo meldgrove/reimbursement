@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Meldgrove Reimbursement: a TypeScript app (Node.js 26, PostgreSQL) that collects
+Meldgrove Reimbursements: a TypeScript app (Node.js 26, PostgreSQL) that collects
 expense claims with receipts and signatures, builds one PDF per claim and sends it to an
 approved accounting inbox. npm workspaces: `apps/server` (Hono, Drizzle), `apps/web`
 (React, Vite, TanStack Router and Query, `@meldgrove/ui`) and `packages/shared` (API
@@ -34,7 +34,7 @@ Versions up to 0.4 were a Django app.
   button and the Updates card come from the package too, and so do the server's update
   routes (`@meldgrove/ui/updates/server`). The server build bundles it from the root
   devDependency: in the server's dependencies, npm would put React into the image.
-- The repository is public and Apache 2.0. Use only `example.invalid` in examples;
+- The repository is public and AGPL-3.0-only. Use only `example.invalid` in examples;
   `scripts/check-public-repository.mjs` must pass.
 
 ## Checks

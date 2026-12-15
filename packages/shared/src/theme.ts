@@ -21,6 +21,7 @@ export const DARK_CONTRAST = 7.0;
 export const READABLE_CONTRAST = 4.5;
 export const ACCENT_PROPERTY = "--mg-accent";
 export const FOREGROUND_PROPERTY = "--mg-accent-foreground";
+const LINK_PROPERTY = "--mg-link";
 
 /** `value` as a #rrggbb color, from 3 or 6 hex digits with or without #; null if invalid. */
 export function normalize(value: string): string | null {
@@ -115,22 +116,28 @@ function oklchColor(lightness: number, chroma: number, hue: number): string {
   return hex(at(high).map((channel) => gamma(Math.min(Math.max(channel, 0), 1))));
 }
 
-/**
- * `color` for dark pages: as chosen, or lighter until it reads on the dark
- * background. Lightening keeps the hue and as much of the chroma as sRGB
- * allows, so a deep blue becomes a light blue rather than a gray.
- */
-export function darkAccent(color: string): string {
-  if (contrast(color, NEAR_BLACK) >= DARK_CONTRAST) return color;
+/** Adjust lightness along the original hue, keeping as much chroma as fits in sRGB. */
+function readableOn(color: string, background: string, minimum: number): string {
+  if (contrast(color, background) >= minimum) return color;
   const [lightness, a, b] = oklab(color);
   const chroma = Math.hypot(a, b);
   const hue = Math.atan2(b, a);
+  const target = background === WHITE ? 0 : 1;
   const steps = 200;
   for (let step = 1; step <= steps; step += 1) {
-    const lighter = oklchColor(lightness + ((1 - lightness) * step) / steps, chroma, hue);
-    if (contrast(lighter, NEAR_BLACK) >= DARK_CONTRAST) return lighter;
+    const shade = oklchColor(lightness + ((target - lightness) * step) / steps, chroma, hue);
+    if (contrast(shade, background) >= minimum) return shade;
   }
-  return WHITE;
+  return background === WHITE ? NEAR_BLACK : WHITE;
+}
+
+export function darkAccent(color: string): string {
+  return readableOn(color, NEAR_BLACK, DARK_CONTRAST);
+}
+
+/** For text on light pages, darken a pale accent without changing the buttons. */
+export function linkColor(color: string): string {
+  return readableOn(color, WHITE, READABLE_CONTRAST);
 }
 
 /** The custom properties that make `color` the accent: light (:root) and dark (.dark). */
@@ -139,21 +146,24 @@ export function accentProperties(color: string): {
   dark: Record<string, string>;
 } {
   const dark = darkAccent(color);
-  return {
-    light: { [ACCENT_PROPERTY]: color, [FOREGROUND_PROPERTY]: foreground(color) },
-    dark: { [ACCENT_PROPERTY]: dark, [FOREGROUND_PROPERTY]: foreground(dark) },
-  };
+  const properties = (accent: string, link: string) => ({
+    [ACCENT_PROPERTY]: accent,
+    [FOREGROUND_PROPERTY]: foreground(accent),
+    [LINK_PROPERTY]: link,
+    "--ring": link,
+    "--sidebar-ring": link,
+  });
+  return { light: properties(color, linkColor(color)), dark: properties(dark, dark) };
 }
 
 /** The stylesheet that makes `color` the accent of light and dark pages. */
 export function stylesheet(color: string): string {
-  const rule = (selector: string, accent: string) =>
-    `${selector} {\n  ${ACCENT_PROPERTY}: ${accent};\n  ${FOREGROUND_PROPERTY}: ${foreground(accent)};\n}\n`;
-  return (
-    "/* The accent color from the Appearance settings, over the shared colors. */\n" +
-    rule(":root", color) +
-    rule(".dark", darkAccent(color))
-  );
+  const { light, dark } = accentProperties(color);
+  const rule = (selector: string, properties: Record<string, string>) => {
+    const declarations = Object.entries(properties).map(([name, value]) => `  ${name}: ${value};`);
+    return `${selector} {\n${declarations.join("\n")}\n}\n`;
+  };
+  return rule(":root", light) + rule(".dark", dark);
 }
 
 /** Whether links in the accent are hard to read on white (the Appearance settings warn). */

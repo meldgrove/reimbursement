@@ -3,18 +3,18 @@ import { asc, eq } from "drizzle-orm";
 import { APP_NAME } from "@reimbursements/shared/constants";
 import { devLoginSchema, type Meta, type MeUser } from "@reimbursements/shared/api/meta";
 import { config } from "../config";
-import { users, type User } from "../db/schema";
+import { users } from "../db/schema";
 import { q } from "../db/tx";
 import type { AppEnv } from "../http/env";
 import { jsonBody } from "../http/middleware";
 import { notFound } from "../http/errors";
 import { accountUrl, providerLogoutUrl } from "../auth/oidc";
-import { endSession, startSession } from "../auth/session";
+import { endSession, startSession, type SessionUser } from "../auth/session";
 import { roles, TEMPLATE_ADMIN } from "../auth/roles";
 import { loadSettings } from "../services/app-settings";
 
 /** The person of the admin area as pages see them; null without access. */
-export async function meUser(user: User | null): Promise<MeUser | null> {
+export async function meUser(user: SessionUser | null): Promise<MeUser | null> {
   if (!user) return null;
   const granted = await roles(user);
   if (granted.size === 0) return null;
@@ -24,6 +24,7 @@ export async function meUser(user: User | null): Promise<MeUser | null> {
     name,
     email: user.email,
     roles: [...granted],
+    isSuperadmin: Boolean(user.superadmin && granted.has(TEMPLATE_ADMIN)),
     isTemplateAdmin: granted.has(TEMPLATE_ADMIN),
     isFormEditor: true,
   };
@@ -43,7 +44,7 @@ router.get("/meta", async (c) => {
     operator: general.operator,
     legalUrl: general.legalUrl,
     user,
-    updatesButton: Boolean(user?.isTemplateAdmin && settings.UPDATER_URL),
+    updatesButton: Boolean(user?.isSuperadmin && settings.UPDATER_URL),
     accountUrl: user ? accountUrl() : "",
     auth: {
       oidcEnabled: settings.oidcEnabled,

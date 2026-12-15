@@ -29,7 +29,7 @@ export function NewFormPage() {
           <CardContent className="grid gap-1">
             <p className="font-medium">There are no templates yet</p>
             <p className="text-muted-foreground text-sm">
-              Template admins create templates in the Admin section.
+              Template admins create templates in Administration.
             </p>
           </CardContent>
         </Card>
@@ -43,7 +43,7 @@ export function NewFormPage() {
                 search={{ template: template.id }}
                 className="group bg-card text-card-foreground hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-ring/50 flex h-full flex-col gap-3 rounded-xl border p-5 shadow-sm outline-none transition-colors focus-visible:ring-[3px]"
               >
-                <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+                <span className="bg-primary/10 text-link flex size-9 items-center justify-center rounded-lg">
                   <LayoutTemplate className="size-4" />
                 </span>
                 <span className="font-semibold">{template.name}</span>
@@ -52,7 +52,7 @@ export function NewFormPage() {
                     {template.description}
                   </span>
                 ) : null}
-                <span className="text-primary mt-auto inline-flex items-center gap-1 text-sm font-medium">
+                <span className="text-link mt-auto inline-flex items-center gap-1 text-sm font-medium">
                   Use this template
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </span>

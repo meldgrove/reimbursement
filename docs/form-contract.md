@@ -11,8 +11,10 @@ Field names below are the German labels.
 - Kontoinhaber:in → `Claim.account_holder`, prefilled with the name; also `&` and
   `,` for joint accounts.
 - IBAN → normalized `Claim.iban`: country format and checksum validated as 0.4 did
-  with python-stdnum (`apps/server/src/bank-accounts.ts`), any IBAN country; stdnum's
-  directory of Belgian bank codes is not checked. `Claim.bic` is validated when given and required
+  with python-stdnum (`apps/server/src/bank-accounts.ts`), any IBAN country.
+  Belgian IBANs also need an assigned bank code. The offline list comes from the
+  [National Bank of Belgium](https://www.nbb.be/en/payments-and-securities/bank-identification-codes)
+  and is available free of charge (11.12.2026). `Claim.bic` is validated when given and required
   for IBANs outside the SEPA countries.
 - Purpose → `Claim.purpose`. When the
   form has one purpose option, it is fixed text; several options require a choice
@@ -62,7 +64,7 @@ snapshotted with the claim and printed in the PDF's header box. Participants can
 see or edit these internal values or the recipient. The claim UUID
 remains the internal identifier and receipt-page URL key. New claims receive a
 stored, unique bookkeeping reference `Erst/YYYY-MM-DD/form-slug/surname/000001`.
-The date is the submission date in the app timezone (Admin > General; Europe/Berlin
+The date is the submission date in the app timezone (Administration > General; Europe/Berlin
 by default), the surname is the URL-safe last word of
 the full name, and the suffix is a database-locked global sequence. The reference
 never changes after acceptance and is used in confirmation, admin search, PDFs and
@@ -73,7 +75,7 @@ number reuse. Operator commands accept either reference or UUID.
 
 Acceptance also queues one participant confirmation email through the email
 connection (MailerSend or SMTP), independently of the Finance PDF job, unless admins
-turned confirmations off under Admin > Email. The standard email includes the
+turned confirmations off under Administration > Email. The standard email includes the
 reference, form name, support contact, and instructions to contact the support address
 for payment questions; admins may write their own subject and text per language. It has
 no attachments or banking details. Replaying a submission queues no additional

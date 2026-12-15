@@ -35,9 +35,11 @@ export function ReceivedPage() {
   usePageTitle(t("Claim submitted"));
   const query = useQuery({
     queryKey: ["public-received", claimId],
-    queryFn: () => loadReceived(claimId),
+    queryFn: ({ signal }) => loadReceived(claimId, signal),
     // The page checks the status itself (below); the query only loads it once.
     staleTime: Number.POSITIVE_INFINITY,
+    // A return via browser history must check access again, even for final claims.
+    gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -48,7 +50,7 @@ export function ReceivedPage() {
   if (query.isError && !query.data)
     return <ClosedPage name={null} message={t("The request could not be processed.")} />;
   if (!claim) return <ClosedPage name={null} message={t("The claim was not found.")} />;
-  return <Received claimId={claimId} initial={claim} />;
+  return <Received key={claimId} claimId={claimId} initial={claim} />;
 }
 
 function Received({ claimId, initial }: { claimId: string; initial: ReceivedAnswer }) {

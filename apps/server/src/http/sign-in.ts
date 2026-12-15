@@ -10,8 +10,8 @@ import {
   ProviderUnavailable,
   type SignInState,
 } from "../auth/oidc";
-import { userForClaims, SignInRefused } from "../auth/claims";
-import { cookieName, endSession, secureCookies, sign, startSession, unsign } from "../auth/session";
+import { signInWithClaims, SignInRefused } from "../auth/claims";
+import { cookieName, endSession, secureCookies, sign, unsign } from "../auth/session";
 
 /**
  * The sign-in's redirects: /oidc/authenticate/ sends the browser to the
@@ -137,8 +137,7 @@ export function signInRoutes() {
       return toSignIn(c, "denied");
     }
     try {
-      const user = await userForClaims(signedIn.claims);
-      if (!(await startSession(c, user, signedIn.idToken))) return toNoAccess(c);
+      if (!(await signInWithClaims(c, signedIn.claims, signedIn.idToken))) return toNoAccess(c);
     } catch (error) {
       if (error instanceof SignInRefused) {
         logger.warn({ code: error.reason }, "sign-in refused");

@@ -28,6 +28,7 @@ export type MeUser = {
   email: string;
   roles: RoleName[];
   isTemplateAdmin: boolean;
+  isSuperadmin: boolean;
   isFormEditor: boolean;
 };
 
@@ -42,7 +43,7 @@ export type Meta = {
   legalUrl: string;
   /** The signed-in person, or null. */
   user: MeUser | null;
-  /** Template admins see the update button; false without an updater. */
+  /** Superadmins see the update button; false without an updater. */
   updatesButton: boolean;
   /** The sign-in provider's account page for the person's own settings ("" when unknown). */
   accountUrl: string;

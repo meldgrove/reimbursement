@@ -53,8 +53,8 @@ are in [the form contract](docs/form-contract.md); operations in
 ## Email
 
 - **Email connection**: the provider that sends every email, MailerSend or an SMTP
-  server, with its credentials and the sender address. Admins set it up under Admin >
-  Email; a value in the environment wins over its field there. It is **ready** once
+  server, with its credentials and the sender address. Superadmins configure it in Administration >
+  Email. Operators can use `cli settings` to change the same database settings. It is **ready** once
   everything the provider needs is there (`apps/server/src/services/email-connection.ts`).
 - **Outbound email**: every email the app sends, through `apps/server/src/services/outbound.ts`:
   recipient rules, composing and transmitting each message once (a failure while
@@ -63,7 +63,7 @@ are in [the form contract](docs/form-contract.md); operations in
 - **Finance delivery**: sending a claim's PDF to its approved Finance inbox, in one or
   more **Delivery attempts**.
 - **Confirmation**: the participant's confirmation of receipt, without attachments or
-  banking details. Admins can turn it off and write its subject and text per language.
+  banking details. Superadmins can turn it off and write its subject and text per language.
 - **Evidence**: what MailerSend says about a sent email, from a webhook or a lookup.
   An SMTP server gives none: its acceptance of a message counts as delivery.
   The MailerSend adapter translates it; the Evidence module (`apps/server/src/services/evidence.ts`)
@@ -75,9 +75,9 @@ are in [the form contract](docs/form-contract.md); operations in
   below 1.0.0 those of the same minor version, from 1.0.0 those of the same major
   version. A release that needs operator action starts the next series. Its image tag
   (`0.3`, `1`) always names its newest release; `REIMBURSEMENTS_VERSION` chooses it.
-- **Channel**: which versions the updater installs. Stable: releases of the series.
-  Preview: every change on `main` whose checks pass, and every release. On a server
-  template admins choose it under Admin > Updates; on Coolify the image tag decides
+- **Update mode** controls which versions the updater installs. Superadmins choose
+  Stable, Unstable, main or Manual only in Administration > Updates.
+  Coolify supports Stable and Manual only
   (`apps/server/src/modules/updates.ts`, [automatic updates](docs/updates.md)).
 - **Deploy link**: Coolify's URL that redeploys the app. With automatic updates on
   Coolify (`compose.coolify.yaml`), the `updater` service calls it when the tag in

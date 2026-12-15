@@ -81,6 +81,8 @@ const schema = z
     OIDC_SCOPES: withDefault(z.string(), "openid email profile"),
     OIDC_SIGN_ALGO: withDefault(z.string().regex(/^(RS|ES|PS|HS)(256|384|512)$|^EdDSA$/), "RS256"),
     OIDC_GROUPS_CLAIM: withDefault(z.string().min(1).max(100), "groups"),
+    /** Installation access is opt-in. An existing template admin is never promoted on upgrade. */
+    KEYCLOAK_SUPERADMIN_GROUP: optional(z.string().trim().min(1)),
     /** The provider group whose members are template admins. */
     KEYCLOAK_ADMIN_GROUP: withDefault(z.string(), "/reimbursements/admins"),
     /** The provider group whose members are form editors. */
@@ -100,7 +102,7 @@ const schema = z
     /** Version of a release image, set by the release workflow; unset in images built from source. */
     APP_VERSION: optional(z.string().max(100)),
     /**
-     * The Meldgrove Updater's API, for the update button of template admins.
+     * The Meldgrove Updater's API, for the update button of superadmins.
      * Unlike other settings, an empty value is not unset: it switches the
      * button off. compose.yaml never passes it empty (`${UPDATER_URL:-…}`).
      */
@@ -157,6 +159,16 @@ const schema = z
     SENTRY_TRACES_SAMPLE_RATE: withDefault(z.coerce.number().min(0).max(1), 0),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.KEYCLOAK_SUPERADMIN_GROUP &&
+      [value.KEYCLOAK_ADMIN_GROUP, value.KEYCLOAK_EDITOR_GROUP].includes(value.KEYCLOAK_SUPERADMIN_GROUP)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["KEYCLOAK_SUPERADMIN_GROUP"],
+        message: "Use a separate group for superadmins",
+      });
+    }
     if (value.DJANGO_DEBUG && value.DEPLOYMENT_ENV) {
       if ((value.DJANGO_DEBUG === "1") !== (value.DEPLOYMENT_ENV === "development")) {
         ctx.addIssue({

@@ -168,7 +168,7 @@ function General({ page }: { page: GeneralSettingsPage }) {
             <FieldGroup>
               <FormRow
                 label="Operator"
-                help="Who runs this app, shown in the footer of public forms, e.g. the name of your organization."
+                help="Who runs this app, shown on the sign-in page and in the footer of public forms."
                 error={errors.operator}
               >
                 {(props) => (

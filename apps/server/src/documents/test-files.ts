@@ -244,7 +244,7 @@ export async function noisePdf(seeds: number[]): Promise<Uint8Array> {
 export function summaryFixture(title = "Summary"): ClaimSummary {
   return {
     language: "en",
-    footer: "Meldgrove Reimbursement · TEST",
+    footer: "Meldgrove Reimbursements · TEST",
     eyebrow: "Reimbursement of privately paid costs",
     title,
     meta: ["Reference TEST"],

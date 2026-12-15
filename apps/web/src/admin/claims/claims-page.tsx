@@ -202,7 +202,7 @@ function Dates({
         <button
           key={option.value}
           type="button"
-          className="font-medium underline-offset-4 hover:underline"
+          className="font-medium text-link underline-offset-4 hover:underline"
           onClick={() => pick(option.value)}
         >
           {option.label}

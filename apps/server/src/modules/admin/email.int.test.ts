@@ -50,7 +50,7 @@ let restoreSignIn: () => void;
 let admin: User;
 
 beforeAll(() => {
-  restoreSignIn = signInWithTestHeader();
+  restoreSignIn = signInWithTestHeader(() => admin.id);
 });
 afterAll(() => restoreSignIn());
 
@@ -176,13 +176,16 @@ describe("the email connection", () => {
 });
 
 describe("the Email page", () => {
-  it("is for template admins only", async () => {
-    const editor = await createUser("editor", [FORM_EDITOR]);
-    expect((await request("GET", URL, { user: editor })).status).toBe(403);
-    expect((await request("PUT", URL, { user: editor, body: mailersendForm() })).status).toBe(403);
-    const test = await request("POST", TEST_URL, { user: editor, body: { to: "kim@example.invalid" } });
-    expect(test.status).toBe(403);
-  });
+  it.each([FORM_EDITOR, TEMPLATE_ADMIN] as const)(
+    "denies email settings and test sends to %s",
+    async (role) => {
+      const editor = await createUser("other", [role]);
+      expect((await request("GET", URL, { user: editor })).status).toBe(403);
+      expect((await request("PUT", URL, { user: editor, body: mailersendForm() })).status).toBe(403);
+      const test = await request("POST", TEST_URL, { user: editor, body: { to: "kim@example.invalid" } });
+      expect(test.status).toBe(403);
+    },
+  );
 
   it("takes a MailerSend token that is never shown again", async () => {
     await unset();
@@ -415,7 +418,7 @@ describe("the test email", () => {
     const outbox = path.join(storageDirectory(), "outbox");
     const [file] = readdirSync(outbox);
     expect(readFileSync(path.join(outbox, file!), "utf8")).toContain(
-      "Test email from Meldgrove Reimbursement",
+      "Test email from Meldgrove Reimbursements",
     );
     expect((await request("GET", TEST_URL, { user: admin })).status).toBe(405);
   });

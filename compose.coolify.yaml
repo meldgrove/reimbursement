@@ -7,7 +7,7 @@
 # Keep it in step with compose.yaml. It differs only in that `web` publishes no port
 # (Coolify's proxy, Traefik, reaches it over the Docker network and buffers requests
 # through the label below), every deploy pulls the images again (the tag in
-# REIMBURSEMENTS_VERSION moves: a series such as 0.3, latest or preview), and
+# REIMBURSEMENTS_VERSION moves: a release series or an exact version), and
 # `updater` calls Coolify's deploy link.
 
 x-image: &image ghcr.io/meldgrove/reimbursements:${REIMBURSEMENTS_VERSION:?Set the release series, e.g. 0.3}
@@ -49,6 +49,7 @@ x-application: &application
     OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-groups}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set the sign-in client ID}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set the sign-in client secret}
+    KEYCLOAK_SUPERADMIN_GROUP: ${KEYCLOAK_SUPERADMIN_GROUP:-}
     KEYCLOAK_ADMIN_GROUP: ${KEYCLOAK_ADMIN_GROUP:-/reimbursements/admins}
     KEYCLOAK_EDITOR_GROUP: ${KEYCLOAK_EDITOR_GROUP:-/reimbursements/editors}
     # Email, the operator and the legal page are set under Admin > Email and General, or
@@ -73,7 +74,7 @@ x-application: &application
     SENTRY_DSN: ${SENTRY_DSN:-}
     SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
     SENTRY_RELEASE: ${SENTRY_RELEASE:-}
-    # The updater's API for the admins' update button. An empty value falls back to the
+    # The updater's API for the superadmins' update button. An empty value falls back to the
     # default here, so it cannot switch the button off.
     UPDATER_URL: ${UPDATER_URL:-http://updater:8080}
     # Sent with every request to the updater, which then requires it (API_TOKEN below).
@@ -107,7 +108,7 @@ services:
     # Coolify attaches middlewares defined here to the routers it generates for `web`.
     # The limit stays above the upload cap, so the app still answers oversized uploads.
     labels:
-      - traefik.http.middlewares.reimbursement-portal-buffering.buffering.maxRequestBodyBytes=10485760
+      - traefik.http.middlewares.reimbursements-buffering.buffering.maxRequestBodyBytes=10485760
     depends_on: *dependencies
     healthcheck:
       test:
@@ -155,12 +156,12 @@ services:
       timeout: 10s
       retries: 5
 
-  # Automatic updates and the admins' update button (docs/coolify.md). It checks for new
+  # Automatic updates and the superadmins' update button (docs/coolify.md). It checks for new
   # versions always, and with UPDATE_DEPLOY_HOOK_URL set, calls Coolify's deploy link
   # when the tag in REIMBURSEMENTS_VERSION points to a new image: the tag decides what
   # installs. Only the app reaches its API on port 8080: never publish the port.
   updater:
-    image: ghcr.io/meldgrove/updater:0.2
+    image: ghcr.io/meldgrove/updater:${UPDATER_VERSION:-0.3.1}
     pull_policy: always
     restart: unless-stopped
     mem_limit: 64m

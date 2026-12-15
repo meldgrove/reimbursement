@@ -24,7 +24,7 @@ and the public HTTPS origin in `CSRF_TRUSTED_ORIGINS` (or `APP_URL`; see
 [application settings](deployment.md#application-settings)). `TRUST_PROXY_HEADERS=1`, which `compose.yaml`
 sets, requires `TRUSTED_PROXY_CIDRS`. Configure:
 
-- Email under Admin > Email, or with `cli settings apply email`
+- Email under Administration > Email, or with `cli settings apply email`
   ([operator commands](deployment.md#operator-commands)): MailerSend or an SMTP server,
   the sender address on a verified sender domain, and the reply address for Finance
   emails. `MAIL_DELIVERY_MODE` is `send` (the default) outside development, where `local`
@@ -32,8 +32,9 @@ sets, requires `TRUSTED_PROXY_CIDRS`. Configure:
 - `APPROVED_DELIVERY_RECIPIENTS`, comma-separated approved Buchhaltung inboxes.
   Admins choose a form's recipient from this list.
 - `KEYCLOAK_BASE_URL`, `KEYCLOAK_REALM` (or `OIDC_ISSUER`), `OIDC_CLIENT_ID` and
-  `OIDC_CLIENT_SECRET`, with `KEYCLOAK_ADMIN_GROUP` / `KEYCLOAK_EDITOR_GROUP` for other
-  group paths.
+  `OIDC_CLIENT_SECRET` and the [provider groups](deployment.md#admin-sign-in).
+  Only members of the separate `KEYCLOAK_SUPERADMIN_GROUP` can change email
+  settings or install updates in the app.
 - `UPLOAD_SCANNER=clamav`, its private host/port, and `HEALTHCHECK_TOKEN`.
 - Persistent encrypted database/private storage volumes and an independent,
   encrypted off-host backup destination. Backup keys remain outside Git.
@@ -108,7 +109,7 @@ capacity before launch.
 
 ## Email and handoff
 
-Admin > Email shows whether email is set up, with which provider and sender, and when
+Administration > Email shows whether email is set up, with which provider and sender, and when
 the last signed MailerSend webhook arrived; its test email sends one message with the
 saved settings. When an SMTP server refuses it, the page quotes the server's answer
 without the login. Forms take no claims while email is not set up, and an email that waits
@@ -349,7 +350,7 @@ Email provider and recipient copies follow their separately approved retention p
 
 Back up PostgreSQL and private source/PDF files together, encrypted and off-host.
 Do not back up only the database. Keep `AUTH_SECRET` (or `DJANGO_SECRET_KEY`) apart
-from the backups: without it, the secrets entered under Admin > Email cannot be read
+from the backups: without it, the secrets entered under Administration > Email cannot be read
 after a restore and have to be entered again. Record the backup interval, expiry, key access,
 recovery time target, and accepted loss window. The current single-host acceptance
 path cannot promise survival of total host loss since the last backup; zero-loss

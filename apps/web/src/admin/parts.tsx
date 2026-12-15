@@ -199,7 +199,7 @@ export function TextLink({
   className?: string;
 }) {
   return (
-    <Link to={to} className={cn("font-medium underline-offset-4 hover:underline", className)}>
+    <Link to={to} className={cn("font-medium text-link underline-offset-4 hover:underline", className)}>
       {children}
     </Link>
   );

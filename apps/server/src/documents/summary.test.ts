@@ -25,7 +25,7 @@ describe("summary", () => {
       footer: token(200, "FOOTEREND"),
     };
     const summary = summaryFixture("Long values");
-    summary.footer = `Meldgrove Reimbursement · ${values.footer}`;
+    summary.footer = `Meldgrove Reimbursements · ${values.footer}`;
     summary.personal.rows = [
       ["Name", values.name],
       ["Email", values.email],

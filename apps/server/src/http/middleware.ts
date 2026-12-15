@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { HTTPException } from "hono/http-exception";
 import { config, originAllowed } from "../config";
 import type { User } from "../db/schema";
-import { currentSession } from "../auth/session";
+import { currentSession, type SessionUser } from "../auth/session";
 import { isFormEditor, isTemplateAdmin } from "../auth/roles";
 import { logger } from "../logger";
 import { t } from "../i18n";
@@ -127,7 +127,7 @@ export const requestLimits: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /** Tests only: replaces how a request finds its signed-in user. */
-export const authentication: { resolve: (c: Context<AppEnv>) => Promise<User | null> } = {
+export const authentication: { resolve: (c: Context<AppEnv>) => Promise<SessionUser | null> } = {
   resolve: async (c) => (await currentSession(c))?.user ?? null,
 };
 
@@ -173,6 +173,13 @@ export async function requireTemplateAdmin(c: Context<AppEnv>): Promise<User> {
   const user = requireUser(c);
   if (!(await isTemplateAdmin(user)))
     throw new AppError(403, "forbidden", "Only template admins may do this.");
+  return user;
+}
+
+/** Both the session and the current account must allow installation settings. */
+export async function requireSuperadmin(c: Context<AppEnv>): Promise<User> {
+  const user = await requireTemplateAdmin(c);
+  if (!c.get("user")?.superadmin) throw new AppError(403, "forbidden", "Only superadmins may do this.");
   return user;
 }
 

@@ -5,6 +5,8 @@ import {
   DARK_CONTRAST,
   foreground,
   hardToRead,
+  linkColor,
+  READABLE_CONTRAST,
   NEAR_BLACK,
   normalize,
   stylesheet,
@@ -21,6 +23,17 @@ describe("accent color", () => {
         expect(contrast(accent, foreground(accent))).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it.each(["#ffff00", "#ffffff", "#87ceeb", "#0f766e"])("keeps links legible for the accent %s", (color) => {
+    const link = linkColor(color);
+    expect(contrast(link, WHITE)).toBeGreaterThanOrEqual(READABLE_CONTRAST);
+    if (!hardToRead(color)) expect(link).toBe(color);
+    const css = stylesheet(color);
+    expect(css).toContain(`--mg-accent: ${color};`);
+    expect(css).toContain(`--mg-link: ${link};`);
+    expect(css).toContain(`--ring: ${link};`);
+    expect(css).toContain(`--mg-link: ${darkAccent(color)};`);
+  });
 
   it("keeps the hue in dark mode", () => {
     // A deep blue becomes a light blue, not a gray.

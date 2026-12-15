@@ -20,15 +20,15 @@ export const SUGGESTION_LIMIT = 5;
 export const RESULT_LIMIT = 50;
 
 /** The sidebar's pages, as the full results page finds them. */
-const PAGES: { label: string; url: string; templateAdmins: boolean }[] = [
+const PAGES: { label: string; url: string; templateAdmins: boolean; superadmins?: boolean }[] = [
   { label: "Claims", url: "/admin/claims", templateAdmins: false },
   { label: "Forms", url: "/admin/forms", templateAdmins: false },
   { label: "General", url: "/admin/general", templateAdmins: true },
-  { label: "Email", url: "/admin/email", templateAdmins: true },
+  { label: "Email", url: "/admin/email", superadmins: true, templateAdmins: true },
   { label: "Appearance", url: "/admin/appearance", templateAdmins: true },
   { label: "Templates", url: "/admin/templates", templateAdmins: true },
   { label: "Privacy notice", url: "/admin/privacy-notice", templateAdmins: true },
-  { label: "Updates", url: "/admin/updates", templateAdmins: true },
+  { label: "Updates", url: "/admin/updates", superadmins: true, templateAdmins: true },
 ];
 
 /** Every word must match one of the columns (Django admin search). */
@@ -143,9 +143,13 @@ router.get("/admin/search/all", async (c) => {
   const term = query.trim().slice(0, 100);
   if (term.length < 2) return c.json([]);
   const templateAdmin = await isTemplateAdmin(user);
+  const superadmin = c.get("user")?.superadmin;
   const needle = term.toLocaleLowerCase("en");
   const pages: SearchItem[] = PAGES.filter(
-    (page) => (templateAdmin || !page.templateAdmins) && page.label.toLocaleLowerCase("en").includes(needle),
+    (page) =>
+      (!page.superadmins || superadmin) &&
+      (templateAdmin || !page.templateAdmins) &&
+      page.label.toLocaleLowerCase("en").includes(needle),
   ).map((page) => ({ name: page.label, detail: "Page", url: page.url, kind: "Page" }));
   const groups = await search(user, term, RESULT_LIMIT);
   return c.json([

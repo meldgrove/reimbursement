@@ -1,7 +1,7 @@
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { UpdatesSettingsCard } from "@meldgrove/ui/updates";
 
-/** Admin › Updates: which versions this server installs, and when (template admins). */
+/** Admin › Updates: which versions this server installs, and when (superadmins). */
 export function UpdatesPage() {
   return (
     <Page className="max-w-3xl">

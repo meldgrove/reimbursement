@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "@meldgrove/ui/styles.css";
 
+/* A pale accent can work on a button while its text needs a darker shade on white. */
+@theme inline {
+  --color-link: var(--mg-link, var(--primary));
+}
+
 /* Native controls (scrollbars, date pickers, select lists) follow the appearance. */
 html.dark {
   color-scheme: dark;

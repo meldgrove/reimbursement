@@ -1,12 +1,12 @@
 # Release checks
 
-Require the CI workflow to pass for the revision being deployed. Its first job checks
-the public repository contents, lint, formatting, types, the unit tests, that the
+Require the CI workflow to pass for the revision being deployed. CI scans the
+branch history for secrets and checks the public repository contents, lint, formatting, types, the unit tests, that the
 database migrations match the schema, the integration tests on PostgreSQL (document
 confinement included), the production dependencies' audit and the production image:
 it runs as uid 10001, refuses to start without its settings, passes its sandbox
-self-test, and starts with the Compose file of 0.4 and back (the upgrade test). A
-second job runs that image with a worker: the participant browser checks in Chromium,
+self-test, and starts with the Compose file of 0.4 and back (the upgrade test). The
+browser job runs that image with a worker: the participant browser checks in Chromium,
 the admin editor check after a real Keycloak sign-in, and `cli verify-setup` with
 local email delivery ([browser checks](browser-checks.md)).
 
@@ -14,7 +14,7 @@ Before accepting claims, run the [setup check](operations.md#setup-check) and ve
 the following in staging with synthetic data:
 
 - Operator identity, support address, privacy notice, declaration and internal accounting fields.
-- Both sign-in roles and the separation between form editors and template admins.
+- Sign-in and access boundaries for form editors, template admins and superadmins.
 - Receipt and mileage submission, both signature paths, PDF page completeness and legibility.
 - Accounting delivery and participant confirmation, signed callbacks, reconciliation and unknown-send review.
 - Worker/scanner readiness, queue age, free storage and independent monitoring.

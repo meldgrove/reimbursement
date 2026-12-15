@@ -21,7 +21,7 @@ describe("bank accounts", () => {
     "DE89370400440532013001",
     "DE8937040044053201300",
     "XX89370400440532013000",
-    "BE68539007547035",
+    "BE17111123456746", // Valid international checksum, invalid national checksum.
     "ES9121000418450200051331",
     "NO9386011117948",
     "",
@@ -29,10 +29,16 @@ describe("bank accounts", () => {
     expect(isValidIban(iban)).toBe(false);
   });
 
-  it("checks Belgian check digits, without stdnum's directory of Belgian banks", () => {
-    // stdnum also refused Belgian IBANs of banks missing from its directory.
-    expect(isValidIban("BE68539007547034")).toBe(true);
-    expect(isValidIban("BE68539007547035")).toBe(false);
+  it("checks Belgian bank codes as well as both checksums", () => {
+    // All have valid check digits. 112 is unassigned and 539 is unavailable.
+    expect(isValidIban("BE11000123456748")).toBe(true);
+    expect(isValidIban("BE44111123456745")).toBe(true);
+    expect(isValidIban("BE81112123456724")).toBe(false);
+    expect(isValidIban("BE21113123456703")).toBe(true);
+    expect(isValidIban("BE68539007547034")).toBe(false);
+    expect(isValidIban("BE79167123456733")).toBe(true);
+    expect(isValidIban("BE90980123456732")).toBe(true);
+    expect(isValidIban("BE30981123456711")).toBe(false);
   });
 
   it("checks a BIC's form and country", () => {

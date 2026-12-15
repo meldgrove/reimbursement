@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createRoute, notFound, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { LogIn, Receipt } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@meldgrove/ui/alert";
 import { Button } from "@meldgrove/ui/button";
 import { NativeSelect, NativeSelectOption } from "@meldgrove/ui/native-select";
@@ -10,6 +10,7 @@ import { Label } from "@meldgrove/ui/label";
 import { SignInPage as SignInLayout } from "@meldgrove/ui/sign-in-page";
 import { Spinner } from "@meldgrove/ui/spinner";
 import { APP_SHORT_NAME, APP_TAGLINE, REPOSITORY_URL } from "@reimbursements/shared/constants";
+import { appIcons } from "@/app-icons";
 import { api, errorMessage } from "@/lib/api";
 import { metaQuery, useMeta } from "@/lib/meta";
 import { queryClient } from "@/lib/query";
@@ -31,17 +32,27 @@ export function safeNext(target: string | undefined): string {
     : "/admin/claims";
 }
 
+function SignInShell({ children }: { children: ReactNode }) {
+  const { operator } = useMeta();
+  return (
+    <SignInLayout
+      app={{ name: APP_SHORT_NAME, icon: appIcons.reimbursements }}
+      tagline={APP_TAGLINE}
+      organization={operator}
+      repositoryUrl={REPOSITORY_URL}
+    >
+      {children}
+    </SignInLayout>
+  );
+}
+
 function SignInPage() {
   const meta = useMeta();
   const search = signInRoute.useSearch();
   const [pending, setPending] = useState(false);
   const target = `/oidc/authenticate/?next=${encodeURIComponent(safeNext(search.next))}`;
   return (
-    <SignInLayout
-      app={{ name: APP_SHORT_NAME, icon: <Receipt /> }}
-      tagline={APP_TAGLINE}
-      repositoryUrl={REPOSITORY_URL}
-    >
+    <SignInShell>
       {search.error === "denied" ? (
         <Alert variant="destructive">
           <AlertTitle>Sign-in failed</AlertTitle>
@@ -79,7 +90,7 @@ function SignInPage() {
           </a>
         </p>
       ) : null}
-    </SignInLayout>
+    </SignInShell>
   );
 }
 
@@ -115,11 +126,7 @@ function DevSignInPage() {
     }
   };
   return (
-    <SignInLayout
-      app={{ name: APP_SHORT_NAME, icon: <Receipt /> }}
-      tagline={APP_TAGLINE}
-      repositoryUrl={REPOSITORY_URL}
-    >
+    <SignInShell>
       <Alert>
         <AlertDescription>Development only. Never enable DEV_LOGIN on a server.</AlertDescription>
       </Alert>
@@ -148,7 +155,7 @@ function DevSignInPage() {
       <Button type="button" onClick={() => void signIn()} disabled={!chosen}>
         Sign in
       </Button>
-    </SignInLayout>
+    </SignInShell>
   );
 }
 
@@ -170,11 +177,7 @@ export const devSignInRoute = createRoute({
  */
 function NoAccessPage() {
   return (
-    <SignInLayout
-      app={{ name: APP_SHORT_NAME, icon: <Receipt /> }}
-      tagline={APP_TAGLINE}
-      repositoryUrl={REPOSITORY_URL}
-    >
+    <SignInShell>
       <Alert variant="destructive">
         <AlertTitle>No access</AlertTitle>
         <AlertDescription>
@@ -185,7 +188,7 @@ function NoAccessPage() {
       <Button asChild variant="outline">
         <a href="/admin/login">Back to sign-in</a>
       </Button>
-    </SignInLayout>
+    </SignInShell>
   );
 }
 
