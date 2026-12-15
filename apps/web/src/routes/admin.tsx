@@ -4,7 +4,7 @@ import { Receipt } from "lucide-react";
 import { AppFrame, type FrameLink, type NavGroup, type SearchResult } from "@meldgrove/ui/app-frame";
 import { useThemePreference } from "@meldgrove/ui/theme";
 import { UpdateButton } from "@meldgrove/ui/updates";
-import { APP_SHORT_NAME } from "@reimbursements/shared/constants";
+import { APP_SHORT_NAME } from "@reimbursement/shared/constants";
 import type { QueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { metaQuery, useMe, useMeta } from "@/lib/meta";
@@ -35,7 +35,7 @@ async function findRecords(query: string, signal: AbortSignal): Promise<SearchRe
   }
 }
 
-/** The admin area's frame: @meldgrove/ui's AppFrame with the navigation of Reimbursements, always in English. */
+/** The admin area's frame: @meldgrove/ui's AppFrame with the navigation of Reimbursement, always in English. */
 export function AdminLayout() {
   const meta = useMeta();
   const me = useMe();

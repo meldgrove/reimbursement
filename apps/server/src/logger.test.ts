@@ -13,7 +13,7 @@ afterEach(() => {
 describe("errors in the log", () => {
   it("keep the operator's diagnostics, and no other error's message", () => {
     const refused = serializeError(
-      new OperatorError("The database is from Reimbursements 0.2 or older. Install 0.4 first"),
+      new OperatorError("The database is from Reimbursement 0.2 or older. Install 0.4 first"),
     );
     expect(refused).toMatchObject({
       type: "OperatorError",

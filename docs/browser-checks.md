@@ -119,7 +119,7 @@ export OUTPUT_DIR=$RUNNER_TEMP/browser FIXTURES_DIR=$RUNNER_TEMP/fixtures
 export ADMIN_STORAGE_STATE=$RUNNER_TEMP/admin-session.json
 (cd tests/browser && npm ci && npx playwright install chromium)
 docker compose -f compose.dev.yaml up --detach --wait database keycloak
-docker build --tag reimbursements:ci .
+docker build --tag reimbursement:ci .
 ```
 
 then the commands of the steps "Migrate and start web and worker" to "Setup check".

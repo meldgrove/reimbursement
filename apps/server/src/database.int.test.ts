@@ -140,7 +140,7 @@ it.each([
 it("the worker carries on across a database restart", async () => {
   const { warn, error } = logs();
   const { upload, job } = await queuedUpload();
-  const closed = `postgresql://reimbursement:reimbursement@127.0.0.1:${await unusedPort()}/reimbursements`;
+  const closed = `postgresql://reimbursement:reimbursement@127.0.0.1:${await unusedPort()}/reimbursement`;
   const realRun = VALIDATE.run.bind(VALIDATE);
   const runs: number[] = [];
   vi.spyOn(VALIDATE, "run").mockImplementation(async (current, lease) => {

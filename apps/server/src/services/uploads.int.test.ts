@@ -6,7 +6,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { translate } from "@reimbursements/shared/i18n";
+import { translate } from "@reimbursement/shared/i18n";
 import { getDb } from "../db/client";
 import { draftAdmissions, drafts, jobs, uploads, workspaceReservations } from "../db/schema";
 import { blankPdf, imageBytes } from "../documents/test-files";
@@ -322,7 +322,7 @@ describe("upload requests", () => {
     current: Prepared,
     content: Uint8Array,
   ): { head: Uint8Array; tail: Uint8Array; type: string } {
-    const boundary = "----reimbursements-test";
+    const boundary = "----reimbursement-test";
     const field = (name: string, value: string) =>
       `--${boundary}\r\ncontent-disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
     const head =

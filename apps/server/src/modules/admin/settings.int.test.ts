@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import pg from "pg";
 import sharp from "sharp";
-import { darkAccent } from "@reimbursements/shared/theme";
+import { darkAccent } from "@reimbursement/shared/theme";
 import { getDb } from "../../db/client";
 import { operations, type User } from "../../db/schema";
 import { FORM_EDITOR, TEMPLATE_ADMIN } from "../../auth/roles";

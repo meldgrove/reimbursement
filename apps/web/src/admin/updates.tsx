@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { UpdatesProvider } from "@meldgrove/ui/updates";
-import { APP_NAME } from "@reimbursements/shared/constants";
+import { APP_NAME } from "@reimbursement/shared/constants";
 import { useIsTemplateAdmin, useMeta } from "@/lib/meta";
 import { apiUrl } from "@/lib/api";
 
 /** The deployment guide of the released version, for admins without an update service. */
-const UPDATES_GUIDE = "https://github.com/meldgrove/reimbursements/blob/stable/docs/updates.md";
+const UPDATES_GUIDE = "https://github.com/meldgrove/reimbursement/blob/stable/docs/updates.md";
 
 /** The locale whose dates read like each date format (Admin > General); en-GB for YYYY-MM-DD. */
 const DATE_LOCALES: Record<string, string> = { "d.m.Y": "de-DE", "d/m/Y": "en-GB", "m/d/Y": "en-US" };
@@ -21,7 +21,7 @@ export function AdminUpdates({ children }: { children: ReactNode }) {
   return (
     <UpdatesProvider
       appName={APP_NAME}
-      project="reimbursements"
+      project="reimbursement"
       url={apiUrl("/admin/updates")}
       guideUrl={UPDATES_GUIDE}
       // Dates as in the rest of the admin area: the format and timezone of Admin > General.

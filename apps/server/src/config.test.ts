@@ -45,14 +45,14 @@ describe("production settings", () => {
     DJANGO_DEBUG: "0",
     DJANGO_SECRET_KEY: "synthetic-key-".repeat(8),
     DATABASE_URL: "postgresql://test:test@localhost/test",
-    ALLOWED_HOSTS: "reimbursements.example.invalid",
-    CSRF_TRUSTED_ORIGINS: "https://reimbursements.example.invalid",
+    ALLOWED_HOSTS: "reimbursement.example.invalid",
+    CSRF_TRUSTED_ORIGINS: "https://reimbursement.example.invalid",
     APPROVED_DELIVERY_RECIPIENTS: "test@example.invalid",
     HEALTHCHECK_TOKEN: "synthetic",
     OIDC_CLIENT_ID: "synthetic-client",
     OIDC_CLIENT_SECRET: "synthetic-secret",
     KEYCLOAK_BASE_URL: "https://auth.example.invalid",
-    KEYCLOAK_REALM: "reimbursements",
+    KEYCLOAK_REALM: "reimbursement",
   };
 
   it.each([
@@ -149,7 +149,7 @@ describe("the public URL from the Django version's CSRF_TRUSTED_ORIGINS", () => 
     MAIL_FROM_ADDRESS: "no-reply@example.invalid",
     MAIL_REPLY_TO_ADDRESS: "finance@example.invalid",
     KEYCLOAK_BASE_URL: "https://auth.example.invalid",
-    KEYCLOAK_REALM: "reimbursements",
+    KEYCLOAK_REALM: "reimbursement",
     SENTRY_DSN: "",
     SENTRY_ENVIRONMENT: "",
     SENTRY_RELEASE: "",
@@ -170,16 +170,16 @@ describe("the public URL from the Django version's CSRF_TRUSTED_ORIGINS", () => 
     expect(
       publicUrl(
         undefined,
-        "http://localhost:8000,https://*.example.invalid,https://reimbursements.example.invalid",
+        "http://localhost:8000,https://*.example.invalid,https://reimbursement.example.invalid",
       ).url,
-    ).toBe("https://reimbursements.example.invalid");
+    ).toBe("https://reimbursement.example.invalid");
     expect(publicUrl(undefined, "https://*.example.invalid").problem).toMatch(/only origins with a wildcard/);
     expect(
       publicUrl(["https://a.example.invalid", "https://b.example.invalid"].join(","), undefined).problem,
     ).toMatch(/APP_URL/);
     const settings = {
-      APP_URL: "https://reimbursements.example.invalid",
-      trustedOrigins: ["https://*.example.invalid", "https://reimbursements.example.invalid"],
+      APP_URL: "https://reimbursement.example.invalid",
+      trustedOrigins: ["https://*.example.invalid", "https://reimbursement.example.invalid"],
     };
     expect(originAllowed("https://other.example.invalid", settings)).toBe(true);
     expect(originAllowed("https://example.invalid", settings)).toBe(true);

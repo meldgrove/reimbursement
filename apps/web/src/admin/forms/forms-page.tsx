@@ -11,7 +11,7 @@ import { Page, PageHeader } from "@meldgrove/ui/page";
 import { Pager } from "@meldgrove/ui/pager";
 import { EmptyState, ErrorState, LoadingState } from "@meldgrove/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meldgrove/ui/table";
-import { FORM_STATUS_LABELS, FORM_STATUS_TONES, type FormList } from "@reimbursements/shared/api/admin";
+import { FORM_STATUS_LABELS, FORM_STATUS_TONES, type FormList } from "@reimbursement/shared/api/admin";
 import { api, errorMessage } from "@/lib/api";
 import { formsRoute } from "../routes";
 import { formsQuery, type FormsSearch } from "../api";

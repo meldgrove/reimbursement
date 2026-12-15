@@ -216,7 +216,7 @@ deletes forms. A template admin can delete an archived form without claims.
 The commands below run through authorized host access and record the host actor.
 Use operational reasons without participant names, account details, or receipt text.
 On a server, run each as `docker compose run --rm -T migrate cli <command>` in
-`/srv/reimbursements`; `cli help` lists them. In a running container, such as Coolify's
+`/srv/reimbursement`; `cli help` lists them. In a running container, such as Coolify's
 terminal of the web container, run `cli <command>`. `cli settings` sets the admin
 settings ([operator commands](deployment.md#operator-commands)). They replace the
 `python manage.py` commands of 0.4 (`claim_status` became `claim-status`, and so on,
@@ -293,7 +293,7 @@ Outgoing requests and document processes get no tracing headers or variables. Th
 is the process: `web`, `worker`, `migrate` or `all`, or the command's name for `cli`
 commands. `SENTRY_ENVIRONMENT`
 defaults to `DEPLOYMENT_ENV`. `SENTRY_RELEASE` names the deployed version and
-defaults to `reimbursements@<version>` in [release images](releases.md).
+defaults to `reimbursement@<version>` in [release images](releases.md).
 
 The worker reclaims expired leases and runs cleanup each minute, including deletion
 of expired admin and participant sessions. Active sessions are preserved.
@@ -364,6 +364,6 @@ handling, and deletion. Keep exceptional deletion evidence outside the rollback
 scope so an old backup cannot silently reactivate deleted financial data.
 Run `docker compose run --rm -T migrate cli verify-storage` before restarting the restored
 application; it checks recorded source/final PDF hashes, sizes and normalized-file
-presence without printing participant content. With Meldgrove Backups, the
+presence without printing participant content. With Meldgrove Backup, the
 [deployment guide](deployment.md#backups) has the restore steps;
 [release checks](production-readiness.md) list the remaining staging and owner evidence.

@@ -8,7 +8,7 @@ import { Button } from "@meldgrove/ui/button";
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { ErrorState, LoadingState } from "@meldgrove/ui/states";
 import { Textarea } from "@meldgrove/ui/textarea";
-import type { DeleteAnswer } from "@reimbursements/shared/api/admin";
+import type { DeleteAnswer } from "@reimbursement/shared/api/admin";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { deleteClaimsRoute } from "../routes";
 import { deletionQuery } from "../api";

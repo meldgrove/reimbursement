@@ -80,7 +80,7 @@ describe("sign-in to the admin area", () => {
 
   it("replaces the roles at every sign-in from the groups claim", async () => {
     await signIn(provider);
-    provider.userInfo = claims({ groups: ["/reimbursements/editors"], email: "new@example.invalid" });
+    provider.userInfo = claims({ groups: ["/reimbursement/editors"], email: "new@example.invalid" });
     const { session } = await signIn(provider);
     const [user] = await getDb().select().from(users);
     expect([...(await roles(user!))]).toEqual([FORM_EDITOR]);
@@ -90,7 +90,7 @@ describe("sign-in to the admin area", () => {
 
   it("takes the groups of the verified ID token over those of the user info", async () => {
     provider.userInfo = claims({ groups: [] });
-    provider.idToken = { claims: { groups: ["/reimbursements/editors"] } };
+    provider.idToken = { claims: { groups: ["/reimbursement/editors"] } };
     const { session } = await signIn(provider);
     expect(await me(session)).toMatchObject({ isFormEditor: true, isTemplateAdmin: false });
   });
@@ -100,7 +100,7 @@ describe("sign-in to the admin area", () => {
     ["a string that is not true", { email_verified: "yes" }],
     ["no email", { email: "" }],
     ["no role group", { groups: ["/other/group"] }],
-    ["groups that are no list", { groups: "/reimbursements/admins" }],
+    ["groups that are no list", { groups: "/reimbursement/admins" }],
   ])("lets nobody in with %s", async (_case, extra) => {
     provider.userInfo = claims(extra);
     const { location, session } = await signIn(provider);

@@ -1,4 +1,4 @@
-import type { MeUser } from "@reimbursements/shared/api/meta";
+import type { MeUser } from "@reimbursement/shared/api/meta";
 
 /**
  * The admin area's sidebar (portal/admin_navigation.py of the Django

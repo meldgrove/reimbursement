@@ -1,4 +1,4 @@
-# Reimbursements
+# Meldgrove Reimbursement
 
 Meldgrove Reimbursement is a self-hosted reimbursement app. Collect expense claims,
 receipts and signatures, assemble one PDF, and send it to an approved accounting
@@ -35,6 +35,9 @@ are local placeholders. [Development](docs/development.md) covers the stack, the
 document sandbox, the database and the checks.
 
 ## Configure a deployment
+
+Moving from `meldgrove/reimbursements` requires a
+[one-time image and settings change](docs/deployment.md#move-to-the-singular-name).
 
 Each operator supplies their own identity and infrastructure settings. No credentials,
 production data, or external account identifiers are included. Configure:
@@ -115,13 +118,14 @@ words the code and docs use are in [CONTEXT.md](CONTEXT.md).
 
 ## Releases
 
-Releases bundle the changes merged since the previous one. Below 1.0.0, a patch brings
-fixes and features that need no operator action, and a minor version is a release that
-operators must act on (its notes say how). Each release publishes the production image for amd64 and arm64
-as `ghcr.io/meldgrove/reimbursements:<version>` and lists its changes on the GitHub
-Releases page. Maintainers cut releases from GitHub Actions; see
+Release 0.7.0 carries the new name and license on the 0.6.0 codebase.
+Below 1.0.0, a patch brings fixes and features that need no operator action.
+A minor release needs operator action. Its notes explain the steps.
+Each release publishes the production image for amd64 and arm64 as
+`ghcr.io/meldgrove/reimbursement:<version>` and lists its changes on
+GitHub Releases. Maintainers cut releases from GitHub Actions; see
 [releases](docs/releases.md). Deployments can install new releases automatically with
-the `updater` service, or previews of unreleased changes. Template admins see new
+the `updater` service on Stable. Template admins see new
 versions in the admin header, install them from there, and choose the channel under
 Admin > Updates; see [automatic updates](docs/updates.md).
 
@@ -129,4 +133,4 @@ Admin > Updates; see [automatic updates](docs/updates.md).
 
 Copyright 2026 Meldgrove
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).

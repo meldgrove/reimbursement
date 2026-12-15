@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createRoute, Link, Outlet } from "@tanstack/react-router";
 import { UIProvider } from "@meldgrove/ui/i18n";
-import { APP_NAME } from "@reimbursements/shared/constants";
+import { APP_NAME } from "@reimbursement/shared/constants";
 import { LanguageContext, useT } from "@/i18n";
 import { useMeta } from "@/lib/meta";
 import { rootRoute } from "./root";

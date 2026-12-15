@@ -6,9 +6,9 @@
 # --wait), checks it and that its worker took the work over, goes back to
 # 0.4.0 (the deploy script's rollback), which reads and writes what this
 # version wrote, installs the image again, and at last takes this version's
-# compose.yaml with the same .env (the operator's `git pull`).
+# compose.yaml with the renamed release settings.
 #
-#   tests/upgrade/django-compose.sh <image>     e.g. reimbursements:ci
+#   tests/upgrade/django-compose.sh <image>     e.g. reimbursement:ci
 #
 # Needs Docker with Compose 2.20 or later, Node.js, curl, and the host port
 # UPGRADE_TEST_PORT (default 18000).
@@ -19,7 +19,8 @@ port=${UPGRADE_TEST_PORT:-18000}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 target=ghcr.io/meldgrove/reimbursements:0.0.0-upgrade-test
-project=reimbursements-upgrade-test
+renamed=ghcr.io/meldgrove/reimbursement:${target#*:}
+project=reimbursement-upgrade-test
 
 cp "$root/tests/upgrade/compose.django.yaml" "$work/compose.yaml"
 cp "$root/compose.postgres.yaml" "$work/compose.postgres.yaml"
@@ -37,6 +38,8 @@ REIMBURSEMENTS_PORT=$port
 DEPLOYMENT_ENV=production
 DJANGO_SECRET_KEY=$(random 40)
 POSTGRES_PASSWORD=$password
+POSTGRES_USER=reimbursements
+POSTGRES_DB=reimbursements
 DATABASE_URL=postgresql://reimbursements:$password@postgres:5432/reimbursements
 HEALTHCHECK_TOKEN=$token
 ALLOWED_HOSTS=reimbursements.example.invalid,localhost,127.0.0.1
@@ -62,12 +65,13 @@ finish() {
   status=$?
   if [ "$status" -ne 0 ]; then compose logs --no-color --tail 80 migrate web worker || true; fi
   compose down --volumes --remove-orphans > /dev/null 2>&1 || true
-  docker image rm "$target" > /dev/null 2>&1 || true
+  docker image rm "$target" "$renamed" > /dev/null 2>&1 || true
   rm -rf "$work"
   exit "$status"
 }
 trap finish EXIT
 docker tag "$image" "$target"
+docker tag "$image" "$renamed"
 
 # install <version>: what the deploy script does for a request.
 install() {
@@ -250,9 +254,13 @@ install "${target#*:}"
 checked
 echo "Installed again after the rollback."
 
-# The operator's `git pull`: this version's compose.yaml, the same .env of 0.4.
+# Keep the original project, provider groups, database, keys and volumes.
+sed -i 's/^REIMBURSEMENTS_/REIMBURSEMENT_/' "$work/.env"
+printf '%s\n' KEYCLOAK_ADMIN_GROUP=/reimbursements/admins KEYCLOAK_EDITOR_GROUP=/reimbursements/editors >> "$work/.env"
 cp "$root/compose.yaml" "$work/compose.yaml"
 compose up --detach --wait --wait-timeout 300 --quiet-pull
 checked
 operator_command_runs
-echo "Runs with its own compose.yaml and the .env of 0.4."
+test "$(docker inspect --format '{{.Config.Image}}' "$(compose ps --quiet web)")" = "$renamed"
+test "$(sql "select count(*) from auth_user where username in ('upgrade-05', 'upgrade-04')")" = 2
+echo "Runs with the renamed image, the original project and the same data."

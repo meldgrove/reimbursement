@@ -34,7 +34,7 @@ Versions up to 0.4 were a Django app.
   button and the Updates card come from the package too, and so do the server's update
   routes (`@meldgrove/ui/updates/server`). The server build bundles it from the root
   devDependency: in the server's dependencies, npm would put React into the image.
-- The repository is public and Apache 2.0. Use only `example.invalid` in examples;
+- The repository is public and AGPL-3.0-only. Use only `example.invalid` in examples;
   `scripts/check-public-repository.mjs` must pass.
 
 ## Checks
@@ -43,7 +43,7 @@ Versions up to 0.4 were a Django app.
 node scripts/check-public-repository.mjs
 npm run lint && npm run format:check && npm run typecheck
 npm test                                                   # unit tests
-TEST_DATABASE_URL=postgresql://reimbursement:reimbursement@localhost:55468/reimbursements_test \
+TEST_DATABASE_URL=postgresql://reimbursement:reimbursement@localhost:55468/reimbursement_test \
   npm run test:integration
 npm run db:generate                                        # must leave apps/server/drizzle unchanged
 ```

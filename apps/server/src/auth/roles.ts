@@ -1,5 +1,5 @@
 import { and, eq, exists, inArray, sql, type SQL } from "drizzle-orm";
-import { FORM_EDITOR, ROLES, TEMPLATE_ADMIN, type RoleName } from "@reimbursements/shared/constants";
+import { FORM_EDITOR, ROLES, TEMPLATE_ADMIN, type RoleName } from "@reimbursement/shared/constants";
 import { claims, formOwners, forms, groups, userGroups, users, type User } from "../db/schema";
 import { q } from "../db/tx";
 

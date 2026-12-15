@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { translate } from "@reimbursements/shared/i18n";
+import { translate } from "@reimbursement/shared/i18n";
 import { FORM_EDITOR, TEMPLATE_ADMIN } from "../../auth/roles";
 import { overrideConfigForTests } from "../../config";
 import { getDb } from "../../db/client";

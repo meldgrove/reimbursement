@@ -3,7 +3,7 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@meldg
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { AboutCard, AppearanceCard, KeyboardShortcutsCard } from "@meldgrove/ui/settings-cards";
 import { useThemePreference } from "@meldgrove/ui/theme";
-import { APP_SHORT_NAME, REPOSITORY_URL } from "@reimbursements/shared/constants";
+import { APP_SHORT_NAME, REPOSITORY_URL } from "@reimbursement/shared/constants";
 import { useMeta } from "@/lib/meta";
 
 /** The sign-in provider's account page (Keycloak's account console), where people manage their sign-in. */

@@ -7,8 +7,8 @@ branch `stable`, and set its Docker Compose location to `/compose.coolify.yaml`.
 Advanced, set Auto deploy to "Manual deployments only", so that only the updater and
 you deploy, not every change of `stable`.
 `stable` is at the newest release; `main` has changes that are not released yet. The
-file runs the published release image; `REIMBURSEMENTS_VERSION` names the release
-series, such as `0.3`, or `preview` for unreleased changes (see
+file runs the published release image; `REIMBURSEMENT_VERSION` names the release
+series, such as `0.7` (see
 [automatic updates](#automatic-updates)). Run PostgreSQL as a separate resource on the
 same private network. Route only the web service to a public HTTPS hostname. Keep all
 persistent volumes across upgrades.
@@ -59,8 +59,17 @@ upgrade; automatic updates rely on scheduled backups instead.
 
 Before a manual upgrade, read the GitHub release notes of every version since the
 deployed one; they list the upgrade steps a release needs. Take the steps, then change
-`REIMBURSEMENTS_VERSION` in the resource's environment variables and redeploy. Coolify
+`REIMBURSEMENT_VERSION` in the resource's environment variables and redeploy. Coolify
 reads `compose.coolify.yaml` from `stable`, which is at the newest release.
+
+### Move to the singular name
+
+For the first deployment of 0.7.0 or later, keep the same resource and
+volumes. Save the settings and previous commit for rollback. Point the
+source at `meldgrove/reimbursement` on `stable` and follow the
+[version and provider settings](deployment.md#move-to-the-singular-name)
+before deploying. Keep the existing PostgreSQL connection. Verify sign-in
+and existing claims before enabling the deploy hook again.
 
 ### Upgrade from 0.4
 
@@ -79,10 +88,11 @@ reads `compose.coolify.yaml` from `stable`, which is at the newest release.
    the environment.
 5. Sign in at `/admin/` and run the setup check in the web container's terminal:
    `cli verify-setup --to …`.
-6. Set the source back to the newest commit of `stable` and upgrade to the newest release.
+6. Follow the [move to the singular name](#move-to-the-singular-name)
+   before starting the newest release.
 
 To go back to 0.4, the resource must read 0.4's `compose.coolify.yaml` again: a redeploy
-from `stable` reads 0.5's file, whose commands and health checks 0.4's image does not
+from `stable` reads the current file, whose commands and health checks 0.4's image does not
 have.
 
 1. Clear `UPDATE_DEPLOY_HOOK_URL`, so the updater does not deploy again, and stop the
@@ -114,22 +124,21 @@ for each, and the exit codes.
 
 ## Backups
 
-For [Meldgrove Backups](deployment.md#backups), set `BACKUP_URL` and
-`BACKUP_TOKEN` (from the app's source in Backups) in the resource's
+For [Meldgrove Backup](deployment.md#backups), set `BACKUP_URL` and
+`BACKUP_TOKEN` (from the app's source in Backup) in the resource's
 environment variables and redeploy. Each deploy pulls the backup agent's
 image.
 
 ## Automatic updates
 
-On Coolify, the image tag set in `REIMBURSEMENTS_VERSION` decides what installs, not
+On Coolify, the image tag set in `REIMBURSEMENT_VERSION` decides what installs, not
 the channel under Admin > Updates:
 
-| `REIMBURSEMENTS_VERSION` | Runs | Updates automatically to |
+| `REIMBURSEMENT_VERSION` | Runs | Updates automatically to |
 | --- | --- | --- |
-| `0.3` | the newest 0.3.x release | every 0.3.x release, never 0.4.0 |
+| `0.7` | the newest 0.7.x release | every 0.7.x release, never 0.8.0 |
 | `latest` | the newest release | every release |
-| `preview` | the newest preview | every preview and release |
-| `0.3.1` | exactly this release | nothing |
+| `0.7.0` | exactly this release | nothing |
 
 With `latest`, every release installs, including one whose notes list upgrade steps,
 before anyone has taken them. For a release that needs upgrade steps, take the steps and
@@ -145,17 +154,17 @@ first.
 4. In the resource's environment variables, set `UPDATE_DEPLOY_HOOK_URL` to the
    webhook and `UPDATE_DEPLOY_HOOK_TOKEN` to the token. Redeploy.
 
-The updater calls the deploy link when the tag in `REIMBURSEMENTS_VERSION` points to a
+The updater calls the deploy link when the tag in `REIMBURSEMENT_VERSION` points to a
 new image. The `updater` container's log says which tag it watches, and later each
 deployment it starts or that Coolify refused. To switch it off, clear
-`UPDATE_DEPLOY_HOOK_URL` and redeploy; setting `REIMBURSEMENTS_VERSION` to an exact
+`UPDATE_DEPLOY_HOOK_URL` and redeploy; setting `REIMBURSEMENT_VERSION` to an exact
 version also stops updates once it is deployed.
 
 ### Protect the update service
 
 Recommended, not required: without `UPDATER_TOKEN`, everything works as before. Do it
 once the resource runs the release that brings `UPDATER_TOKEN` or a newer one, and the
-tag in `REIMBURSEMENTS_VERSION` gives that release or a newer one: each deploy pulls the
+tag in `REIMBURSEMENT_VERSION` gives that release or a newer one: each deploy pulls the
 tag again, and an older app sends no token, so its update button would be refused.
 
 1. In the resource's environment variables, add `UPDATER_TOKEN` with a value from
@@ -176,6 +185,6 @@ brings `compose.coolify.yaml` is out (its release notes name this step):
    only": otherwise the release redeploys the resource from `/compose.yaml` at once.
 2. In the resource's configuration, set Docker Compose Location to
    `/compose.coolify.yaml` and save.
-3. Keep the environment variables. Change `REIMBURSEMENTS_VERSION` when the release
+3. Keep the environment variables. Change `REIMBURSEMENT_VERSION` when the release
    starts a new series.
 4. Redeploy. The services and volumes keep their names, so the data stays.

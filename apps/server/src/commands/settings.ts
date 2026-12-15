@@ -1,6 +1,6 @@
 /**
  * `cli settings`: Admin > Email, General and Appearance without a browser
- * (meldgrove-master docs/settings.md; docs/deployment.md, Operator commands).
+ * (docs/deployment.md, Operator commands).
  *
  * Each subcommand calls the function the admin page's route calls
  * (services/email-settings.ts, services/general-settings.ts), so a setting passes the

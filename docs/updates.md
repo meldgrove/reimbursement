@@ -1,10 +1,9 @@
 # Automatic updates
 
-Each release publishes the production image `ghcr.io/meldgrove/reimbursements` under
-its version, its series and `latest` (see [releases](releases.md)); every change on
-`main` whose checks pass is published as a preview under its version, such as
-`0.3.2-preview.4`, and `preview`. `compose.yaml` runs the tag named in
-`REIMBURSEMENTS_VERSION`. This page is about a Linux server
+Each release publishes the production image `ghcr.io/meldgrove/reimbursement` under
+its version, its series and `latest` (see [releases](releases.md)).
+`compose.yaml` runs the tag named in
+`REIMBURSEMENT_VERSION`. This page is about a Linux server
 ([deployment](deployment.md)); on Coolify, see
 [its automatic updates](coolify.md#automatic-updates).
 
@@ -19,23 +18,12 @@ but template admins see available updates in the app either way.
   automatically after the [cooldown](#when-a-release-installs). A release that needs
   upgrade steps starts the next series: the app shows it, but it never installs on its
   own.
-- **Preview** (unstable): every change on `main` as soon as its checks pass, before it
-  is released, and every release. Previews install at the next check, without
-  cooldown. New features first, and now and then a new bug. Previews have no release
-  notes; the app links to their changes on GitHub instead.
+- **Preview** is a legacy channel. New development images use signed
+  `-main.N` tags. The updater included in this release cannot follow them.
+  Select **Stable** under Admin > Updates.
 
-Switching from Preview to Stable installs nothing and never goes back to an older
-version: the deployment keeps the preview until a release is newer, as a database
-migrated by a newer version may not work with an older one.
-
-Template admins choose the channel under Admin > Updates. A series such as `0.3`
-receives every release that needs no operator action: fixes, features, and migrations
-that run on their own. A release that operators must act on starts the next series, so
-`0.3` never moves to 0.4.0. From 1.0.0 the series is the major version: `1` receives
-every 1.x release, and 2.0.0 is the next release that needs action.
-
-The server writes the exact version it installs into `REIMBURSEMENTS_VERSION` in `.env`,
-such as `0.3.2` or `0.3.3-preview.1`.
+The server writes the exact installed version into `REIMBURSEMENT_VERSION`
+in `.env`, for example `0.7.0`.
 
 ## Update button
 
@@ -70,7 +58,7 @@ later).
 Recommended, not required: without `UPDATER_TOKEN`, everything works as before. Do
 it once the server runs the release that brings `UPDATER_TOKEN` or a newer one: an
 older app sends no token, and its update button would be refused (automatic updates
-go on). On a server, as root in `/srv/reimbursements`:
+go on). On a server, as root in `/srv/reimbursement`:
 
 1. Add `UPDATER_TOKEN=` with a value from `openssl rand -hex 32` to `.env`.
 2. Run `git pull` for the `compose.yaml` that passes it on.
@@ -93,7 +81,7 @@ in the time zone `TZ` (default UTC), keeps automatic installs out of working hou
 ## Switch it on
 
 Set up [backups](#backups) first. Then, on a server set up as
-[deployment](deployment.md) describes, as root in `/srv/reimbursements`:
+[deployment](deployment.md) describes, as root in `/srv/reimbursement`:
 
 ```sh
 docker compose up -d --pull always
@@ -108,13 +96,13 @@ then writes the version into `.env`, pulls the image and runs
 `docker compose up --wait`: it replaces only containers whose image changed, after the
 migration job has finished. When the new version does not become healthy, it restores
 `.env` and starts the version before, and the update button says why.
-`journalctl -u meldgrove-updater-reimbursements.service` shows each installation. The
+`journalctl -u meldgrove-updater-reimbursement.service` shows each installation. The
 server installs images, not files: a release that changes `compose.yaml` needs a
 `git pull`.
 
 A server set up with updater 0.1, by a release before the update button, keeps
 updating along its tag. To get the update button and the new host setup, as root in
-`/srv/reimbursements`: run `git pull`, set `REIMBURSEMENTS_VERSION` in `.env` to the
+`/srv/reimbursement`: run `git pull`, set `REIMBURSEMENT_VERSION` in `.env` to the
 release that brings the update button or a newer one, then
 
 ```sh
@@ -141,6 +129,6 @@ backup from before the update.
 
 ## Switch it off
 
-Run `sh updater-setup.sh remove` as root in `/srv/reimbursements`. The update button
+Run `sh updater-setup.sh remove` as root in `/srv/reimbursement`. The update button
 then still shows new versions, but says that automatic updates are off on this server
 and installs nothing.

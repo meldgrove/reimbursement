@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import type { Meta, MeUser } from "@reimbursements/shared/api/meta";
+import type { Meta, MeUser } from "@reimbursement/shared/api/meta";
 import { api } from "./api";
 
 /** What every page needs (GET /api/v1/meta): the settings, the signed-in person, the sign-in. */

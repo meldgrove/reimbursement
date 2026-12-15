@@ -7,10 +7,10 @@
 # Keep it in step with compose.yaml. It differs only in that `web` publishes no port
 # (Coolify's proxy, Traefik, reaches it over the Docker network and buffers requests
 # through the label below), every deploy pulls the images again (the tag in
-# REIMBURSEMENTS_VERSION moves: a series such as 0.3, latest or preview), and
+# REIMBURSEMENT_VERSION moves: a series such as 0.7 or latest), and
 # `updater` calls Coolify's deploy link.
 
-x-image: &image ghcr.io/meldgrove/reimbursements:${REIMBURSEMENTS_VERSION:?Set the release series, e.g. 0.3}
+x-image: &image ghcr.io/meldgrove/reimbursement:${REIMBURSEMENT_VERSION:?Set the release series, e.g. 0.7}
 
 x-application: &application
   image: *image
@@ -28,7 +28,7 @@ x-application: &application
     # Still opens the secrets entered under Admin > Email that a version before sealed
     # with it, when AUTH_SECRET differs.
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
-    # The public URL, e.g. https://reimbursements.example.invalid: sign-in sends the
+    # The public URL, e.g. https://reimbursement.example.invalid: sign-in sends the
     # provider back to it. Without APP_URL, the Django version's CSRF_TRUSTED_ORIGINS
     # stands in (its first https origin without a wildcard), and every origin it lists
     # stays trusted for changes. The app does not start without one of the two.
@@ -49,8 +49,8 @@ x-application: &application
     OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-groups}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set the sign-in client ID}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set the sign-in client secret}
-    KEYCLOAK_ADMIN_GROUP: ${KEYCLOAK_ADMIN_GROUP:-/reimbursements/admins}
-    KEYCLOAK_EDITOR_GROUP: ${KEYCLOAK_EDITOR_GROUP:-/reimbursements/editors}
+    KEYCLOAK_ADMIN_GROUP: ${KEYCLOAK_ADMIN_GROUP:-/reimbursement/admins}
+    KEYCLOAK_EDITOR_GROUP: ${KEYCLOAK_EDITOR_GROUP:-/reimbursement/editors}
     # Email, the operator and the legal page are set under Admin > Email and General, or
     # with `cli settings` (docs/deployment.md).
     MAIL_DELIVERY_MODE: send
@@ -157,7 +157,7 @@ services:
 
   # Automatic updates and the admins' update button (docs/coolify.md). It checks for new
   # versions always, and with UPDATE_DEPLOY_HOOK_URL set, calls Coolify's deploy link
-  # when the tag in REIMBURSEMENTS_VERSION points to a new image: the tag decides what
+  # when the tag in REIMBURSEMENT_VERSION points to a new image: the tag decides what
   # installs. Only the app reaches its API on port 8080: never publish the port.
   updater:
     image: ghcr.io/meldgrove/updater:0.2
@@ -166,7 +166,7 @@ services:
     mem_limit: 64m
     environment:
       IMAGE: *image
-      VERSION_VARIABLE: REIMBURSEMENTS_VERSION
+      VERSION_VARIABLE: REIMBURSEMENT_VERSION
       # With UPDATER_TOKEN, the API takes only requests that carry it (updater 0.2.1 and later).
       API_TOKEN: ${UPDATER_TOKEN:-}
       DEPLOY_HOOK_URL: ${UPDATE_DEPLOY_HOOK_URL:-}
@@ -181,8 +181,8 @@ services:
     volumes:
       - updater:/trigger
 
-  # Backups for Meldgrove Backups (docs/deployment.md#backups): the database and
-  # the `private_data` volume, sent when Backups asks. Idle while BACKUP_URL is
+  # Backups for Meldgrove Backup (docs/deployment.md#backups): the database and
+  # the `private_data` volume, sent when Backup asks. Idle while BACKUP_URL is
   # empty; it only reads and opens no port.
   backup-agent:
     image: ghcr.io/meldgrove/backup-agent:0.1
@@ -191,11 +191,11 @@ services:
     # The app's user, so that the agent reads every file the app writes.
     user: "10001:10001"
     environment:
-      # From the app's source in Meldgrove Backups. Empty: the agent idles.
+      # From the app's source in Meldgrove Backup. Empty: the agent idles.
       BACKUP_URL: ${BACKUP_URL:-}
       BACKUP_TOKEN: ${BACKUP_TOKEN:-}
       DATABASE_URL: ${DATABASE_URL:?Use the separate PostgreSQL resource internal URL}
-      APP_NAME: reimbursements
+      APP_NAME: reimbursement
       APP_IMAGE: *image
       # Settings a restore needs that are not in the backup (names only).
       APP_SECRETS: AUTH_SECRET,DJANGO_SECRET_KEY

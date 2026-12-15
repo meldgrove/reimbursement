@@ -5,7 +5,7 @@
  * writes. Errors use Claim field names or stable browser Expense field IDs. Both entry
  * points return all errors; callers decide which ones to show.
  */
-import { fromCents } from "@reimbursements/shared/numbers";
+import { fromCents } from "@reimbursement/shared/numbers";
 import { config } from "../config";
 import { cleanClaimForm, type ClaimDetails } from "../forms";
 import { t } from "../i18n";

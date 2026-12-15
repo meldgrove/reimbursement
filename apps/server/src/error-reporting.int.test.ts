@@ -50,7 +50,7 @@ const BASE = {
   PATH: process.env.PATH ?? "",
   DJANGO_DEBUG: "1",
   DEPLOYMENT_ENV: "development",
-  PRIVATE_STORAGE_ROOT: "/tmp/reimbursements-error-reporting",
+  PRIVATE_STORAGE_ROOT: "/tmp/reimbursement-error-reporting",
   LOG_LEVEL: "info",
 };
 
@@ -111,7 +111,7 @@ describe("error reporting", () => {
       APP_ROLE: "web",
       DATABASE_URL:
         process.env.TEST_DATABASE_URL ??
-        "postgresql://reimbursement:reimbursement@127.0.0.1:55468/reimbursements",
+        "postgresql://reimbursement:reimbursement@127.0.0.1:55468/reimbursement",
     });
     expect((answer as { statuses: number[] }).statuses).toHaveLength(5);
     const sent = JSON.stringify(traces);
@@ -164,7 +164,7 @@ describe("error reporting", () => {
     [{ SENTRY_DSN: "DSN" }, { environment: "development", release: null }],
     [
       { SENTRY_DSN: "DSN", APP_VERSION: "1.2.3" },
-      { environment: "development", release: "reimbursements@1.2.3" },
+      { environment: "development", release: "reimbursement@1.2.3" },
     ],
     [
       { SENTRY_DSN: "DSN", SENTRY_ENVIRONMENT: "staging", SENTRY_RELEASE: "abc123", APP_VERSION: "1.2.3" },

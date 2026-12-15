@@ -1,9 +1,9 @@
 /** The product name, the same in every language and deployment. */
 export const APP_NAME = "Meldgrove Reimbursement";
 /** The short name in the app frame's sidebar. */
-export const APP_SHORT_NAME = "Reimbursements";
+export const APP_SHORT_NAME = "Reimbursement";
 /** The app's repository: the About card and the sign-in page say it is part of Meldgrove. */
-export const REPOSITORY_URL = "https://github.com/meldgrove/reimbursements";
+export const REPOSITORY_URL = "https://github.com/meldgrove/reimbursement";
 /** What the app is for, in one sentence: the large text of the sign-in page. */
 export const APP_TAGLINE =
   "Collect expense claims with receipts and signatures, and send them to accounting.";

@@ -19,7 +19,7 @@ const REQUIRE_LOADERS = new Set([path.join(root, "src/documents/sandbox.ts")]);
 
 export async function buildFileWorker(outdir, options = {}) {
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
-  const external = Object.keys(pkg.dependencies).filter((name) => !name.startsWith("@reimbursements/"));
+  const external = Object.keys(pkg.dependencies).filter((name) => !name.startsWith("@reimbursement/"));
   const entryPoint = options.entry ?? path.join(root, "src/documents/file-worker.ts");
   const result = await build({
     entryPoints: { "file-worker": entryPoint },

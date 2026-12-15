@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GeneralSettingsPage } from "@reimbursements/shared/api/admin";
+import type { GeneralSettingsPage } from "@reimbursement/shared/api/admin";
 import { ADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 /** Admin › General as admins see it (the server's rules are in modules/admin/settings.int.test.ts). */

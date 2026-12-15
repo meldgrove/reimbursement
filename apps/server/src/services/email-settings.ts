@@ -11,15 +11,15 @@
  * in use.
  */
 import { randomUUID } from "node:crypto";
-import { isEmail } from "@reimbursements/shared/email";
-import { LANGUAGES } from "@reimbursements/shared/i18n";
+import { isEmail } from "@reimbursement/shared/email";
+import { LANGUAGES } from "@reimbursement/shared/i18n";
 import {
   emailSettingsFormSchema,
   type EmailSecretName,
   type EmailSecretState,
   type EmailSettingsPage,
   type EmailTestAnswer,
-} from "@reimbursements/shared/api/admin";
+} from "@reimbursement/shared/api/admin";
 import type { z } from "zod";
 import { config } from "../config";
 import { APP_NAME } from "../constants";

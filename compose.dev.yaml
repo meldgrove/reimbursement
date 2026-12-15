@@ -2,10 +2,10 @@
 # The app runs on the host (docs/development.md):
 #   docker compose -f compose.dev.yaml up -d
 #   cp .env.example .env && npm ci && npm run db:migrate && npm run dev
-# Keycloak: http://localhost:8106 (admin/admin; realm "reimbursements",
+# Keycloak: http://localhost:8106 (admin/admin; realm "reimbursement",
 #   admin@example.invalid / admin is a template admin, editor@example.invalid / editor a form editor)
 # ClamAV:   docker compose -f compose.dev.yaml --profile scanner up -d (UPLOAD_SCANNER=clamav, CLAMAV_HOST=127.0.0.1)
-name: reimbursements-dev
+name: reimbursement-dev
 
 services:
   database:

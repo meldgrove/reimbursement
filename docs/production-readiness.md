@@ -36,7 +36,7 @@ p95 completion below 15 minutes. Record hardware, image revision and conditions,
 include malware scanning and external delivery latency. No previous installation's
 performance results are included. The scripted capacity and restore exercise of 0.4
 (`scripts/capacity.sh`) is not part of 0.5; test restores with
-[Meldgrove Backups](deployment.md#backups) or by hand
+[Meldgrove Backup](deployment.md#backups) or by hand
 ([operations](operations.md#backup-and-restore)).
 
 The image requires Linux Landlock ABI 3+ and libseccomp2. Web and worker each need

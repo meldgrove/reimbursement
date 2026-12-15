@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@meldgrove/ui/card";
 import { Page, PageHeader } from "@meldgrove/ui/page";
 import { ErrorState, LoadingState } from "@meldgrove/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meldgrove/ui/table";
-import type { ArchiveAnswer, ClaimDetail } from "@reimbursements/shared/api/admin";
+import type { ArchiveAnswer, ClaimDetail } from "@reimbursement/shared/api/admin";
 import { api, errorMessage } from "@/lib/api";
 import { claimRoute } from "../routes";
 import { claimQuery } from "../api";

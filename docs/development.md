@@ -7,12 +7,12 @@
 | Service | Address | Login |
 | --- | --- | --- |
 | PostgreSQL 17 | `localhost:55468`, database `reimbursement` | `reimbursement` / `reimbursement` |
-| Keycloak 26 | http://localhost:8106 | console `admin` / `admin`; realm `reimbursements`: `admin` / `admin` (template admin), `editor` / `editor` (form editor) |
+| Keycloak 26 | http://localhost:8106 | console `admin` / `admin`; realm `reimbursement`: `admin` / `admin` (template admin), `editor` / `editor` (form editor) |
 | ClamAV (profile `scanner`) | `localhost:3310` | none |
 
-The realm (`dev/keycloak/reimbursements-realm.json`) has the sign-in client
-`reimbursements` (secret `reimbursements-dev-client-secret`, with a group claim of full
-paths) and the groups `/reimbursements/admins` and `/reimbursements/editors`.
+The realm (`dev/keycloak/reimbursement-realm.json`) has the sign-in client
+`reimbursement` (secret `reimbursement-dev-client-secret`, with a group claim of full
+paths) and the groups `/reimbursement/admins` and `/reimbursement/editors`.
 
 ```sh
 docker compose -f compose.dev.yaml up -d
@@ -58,7 +58,7 @@ Uploaded receipts and signatures are parsed only in a child process
 (`src/documents/file-worker.ts`) that a small launcher confines with Landlock and a
 native add-on with seccomp, both in `apps/server/native/sandbox`. They need Linux 6.2 or
 later (Landlock ABI 3), a C compiler and, at run time, libseccomp2:
-`npm run build:sandbox --workspace @reimbursements/server` builds them into
+`npm run build:sandbox --workspace @reimbursement/server` builds them into
 `apps/server/native/build`, and the worker bundle into `apps/server/dist/file-worker.mjs`;
 `DOCUMENT_SANDBOX_ENABLED=1` uses them. `.env.example`
 sets `DOCUMENT_SANDBOX_ENABLED=0`, which reads files unconfined, for development only;
@@ -80,7 +80,7 @@ node scripts/check-public-repository.mjs
 npm run lint && npm run format:check && npm run typecheck
 npm test                                                   # unit tests
 npm run db:generate                                        # must leave apps/server/drizzle unchanged
-TEST_DATABASE_URL=postgresql://reimbursement:reimbursement@localhost:55468/reimbursements_test \
+TEST_DATABASE_URL=postgresql://reimbursement:reimbursement@localhost:55468/reimbursement_test \
   npm run test:integration
 npm run build
 ```

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { EmailSecretState, EmailSettingsPage } from "@reimbursements/shared/api/admin";
+import type { EmailSecretState, EmailSettingsPage } from "@reimbursement/shared/api/admin";
 import { ADMIN, mockApi, renderApp, testMeta } from "@/test-utils";
 
 /**
@@ -51,9 +51,9 @@ function emailPage(overrides: Partial<EmailSettingsPage> = {}): EmailSettingsPag
       unreadable: "",
     },
     webhook: {
-      url: "https://reimbursements.example.invalid/webhooks/mailersend/",
+      url: "https://reimbursement.example.invalid/webhooks/mailersend/",
       receivedAt: null,
-      text: "In MailerSend, create a webhook for https://reimbursements.example.invalid/webhooks/mailersend/ with the events sent, delivered, deferred, soft bounced, hard bounced and suppressed, and enter its signing secret here. No signed event has arrived yet.",
+      text: "In MailerSend, create a webhook for https://reimbursement.example.invalid/webhooks/mailersend/ with the events sent, delivered, deferred, soft bounced, hard bounced and suppressed, and enter its signing secret here. No signed event has arrived yet.",
     },
     choices: {
       providers: [
@@ -143,7 +143,7 @@ describe("Admin › Email", () => {
     await user.selectOptions(screen.getByLabelText("Send email with"), "mailersend");
     expect(screen.getByRole("heading", { name: "MailerSend" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "SMTP server" })).toBeNull();
-    expect(screen.getByText("https://reimbursements.example.invalid/webhooks/mailersend/").tagName).toBe(
+    expect(screen.getByText("https://reimbursement.example.invalid/webhooks/mailersend/").tagName).toBe(
       "CODE",
     );
     await user.type(screen.getByLabelText("Sender address"), "no-reply@example.invalid");
@@ -270,7 +270,7 @@ describe("Admin › Email", () => {
           webhook: {
             ...emailPage().webhook,
             receivedAt: "23.11.2026 10:00",
-            text: "In MailerSend, create a webhook for https://reimbursements.example.invalid/webhooks/mailersend/ with the events sent, delivered, deferred, soft bounced, hard bounced and suppressed, and enter its signing secret here. Last signed event: 23.11.2026 10:00.",
+            text: "In MailerSend, create a webhook for https://reimbursement.example.invalid/webhooks/mailersend/ with the events sent, delivered, deferred, soft bounced, hard bounced and suppressed, and enter its signing secret here. Last signed event: 23.11.2026 10:00.",
           },
         }),
       },

@@ -3,7 +3,7 @@ import {
   redactErrorReport,
   scrubPath,
   scrubSpan,
-} from "@reimbursements/shared/error-reports";
+} from "@reimbursement/shared/error-reports";
 
 /**
  * Reports of web app errors to Sentry, only when the server sets SENTRY_DSN:
@@ -18,7 +18,7 @@ let pending: unknown[] | undefined;
 
 function readSettings(): Settings | undefined {
   const content = document.querySelector<HTMLMetaElement>(
-    'meta[name="reimbursements-error-reporting"]',
+    'meta[name="reimbursement-error-reporting"]',
   )?.content;
   if (!content) return undefined;
   try {

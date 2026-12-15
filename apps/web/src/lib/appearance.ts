@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { stylesheet } from "@reimbursements/shared/theme";
-import type { GeneralSettings } from "@reimbursements/shared/api/meta";
+import { stylesheet } from "@reimbursement/shared/theme";
+import type { GeneralSettings } from "@reimbursement/shared/api/meta";
 
 /**
  * The Appearance settings on every page: the accent color as a stylesheet over
@@ -11,7 +11,7 @@ export function useAppearance(settings: GeneralSettings | undefined) {
   const favicon = settings?.faviconDigest ?? "";
   const faviconType = settings?.faviconType ?? "";
   useEffect(() => {
-    const id = "reimbursements-accent";
+    const id = "reimbursement-accent";
     let style = document.getElementById(id) as HTMLStyleElement | null;
     if (!accent) {
       style?.remove();
