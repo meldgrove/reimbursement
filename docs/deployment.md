@@ -66,8 +66,16 @@ installs. Upgrades from Django still need the [0.4 steps](#upgrade-from-04).
 Set `KEYCLOAK_BASE_URL`, `KEYCLOAK_REALM`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
 Another OpenID Connect provider works too: set `OIDC_ISSUER` to its issuer URL instead
 of the two Keycloak settings, and `OIDC_GROUPS_CLAIM` if its groups are not in the
-`groups` claim. Membership is refreshed at every sign-in. Admin sessions expire after
-eight hours.
+`groups` claim.
+
+Admin access ends when the ID token expires or one hour after it was issued,
+whichever comes first. Using the app never extends that deadline. A new sign-in
+checks groups again and ends the person's other admin sessions if access changed
+or was withdrawn. Until then, a provider change can take up to an hour to take
+effect. If the provider is unavailable, expired sessions stay signed out.
+
+After upgrading from the eight-hour limit, staff must sign in again.
+Participant sessions and saved drafts are unaffected.
 
 ## Application settings
 

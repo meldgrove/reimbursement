@@ -245,6 +245,8 @@ export async function authorizationUrl(next: string): Promise<{ url: string; sta
   return { url: url.href, state };
 }
 
+export type VerifiedSignIn = { claims: Record<string, unknown>; idToken: string; expiresAt: Date };
+
 /**
  * Exchanges the code of the provider's redirect for tokens, verifies the ID
  * token and reads the user info, which must be about the ID token's subject.
@@ -252,10 +254,7 @@ export async function authorizationUrl(next: string): Promise<{ url: string; sta
  * it has them (Keycloak may put them only there), and the ID token, the hint
  * of a later sign-out.
  */
-export async function completeSignIn(
-  currentUrl: URL,
-  state: SignInState,
-): Promise<{ claims: Record<string, unknown>; idToken: string }> {
+export async function completeSignIn(currentUrl: URL, state: SignInState): Promise<VerifiedSignIn> {
   const configuration = await clientConfiguration();
   const tokens = await client.authorizationCodeGrant(configuration, currentUrl, {
     pkceCodeVerifier: state.verifier,
@@ -278,7 +277,11 @@ export async function completeSignIn(
   const groupsClaim = config().OIDC_GROUPS_CLAIM;
   const idGroups = (idClaims as Record<string, unknown>)[groupsClaim];
   if (Array.isArray(idGroups)) claims[groupsClaim] = idGroups;
-  return { claims, idToken: tokens.id_token ?? "" };
+  // Only the verified ID token sets the clock. Provider clock skew cannot extend access.
+  const issued = Math.min(idClaims.iat * 1000, Date.now());
+  const expiresAt = new Date(Math.min(idClaims.exp * 1000, issued + config().ADMIN_SESSION_SECONDS * 1000));
+  if (expiresAt <= new Date()) throw new Error("The ID token is too old for an admin session");
+  return { claims, idToken: tokens.id_token ?? "", expiresAt };
 }
 
 /**

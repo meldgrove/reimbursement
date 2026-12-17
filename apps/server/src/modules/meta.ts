@@ -79,8 +79,9 @@ router.post("/auth/dev-login", async (c) => {
   if (!devLoginEnabled()) throw notFound();
   const { username } = await jsonBody(c, devLoginSchema);
   const [user] = await q().select().from(users).where(eq(users.username, username)).limit(1);
-  if (!user || !(await meUser(user))) throw notFound("No active user with a role has this name.");
-  if (!(await startSession(c, user))) throw notFound("No active user with a role has this name.");
+  const me = await meUser(user ?? null);
+  if (!user || !me || !(await startSession(c, user, me.roles)))
+    throw notFound("No active user with a role has this name.");
   return c.json({ ok: true });
 });
 

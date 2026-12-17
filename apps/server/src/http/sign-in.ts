@@ -9,6 +9,7 @@ import {
   completeSignIn,
   ProviderUnavailable,
   type SignInState,
+  type VerifiedSignIn,
 } from "../auth/oidc";
 import { signInWithClaims, SignInRefused } from "../auth/claims";
 import { cookieName, endSession, secureCookies, sign, unsign } from "../auth/session";
@@ -120,7 +121,7 @@ export function signInRoutes() {
       await endSession(c);
       return toNoAccess(c);
     }
-    let signedIn: { claims: Record<string, unknown>; idToken: string };
+    let signedIn: VerifiedSignIn;
     try {
       // The provider redirected to the callback URL of APP_URL; behind a
       // proxy the request's own URL may differ (scheme, host, port). The code
@@ -137,7 +138,7 @@ export function signInRoutes() {
       return toSignIn(c, "denied");
     }
     try {
-      if (!(await signInWithClaims(c, signedIn.claims, signedIn.idToken))) return toNoAccess(c);
+      if (!(await signInWithClaims(c, signedIn))) return toNoAccess(c);
     } catch (error) {
       if (error instanceof SignInRefused) {
         logger.warn({ code: error.reason }, "sign-in refused");
