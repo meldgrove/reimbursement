@@ -1,8 +1,9 @@
 import type { Context } from "hono";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { config } from "../config";
 import { sessions, users } from "../db/schema";
 import { atomic, isUniqueViolation, q } from "../db/tx";
+import type { VerifiedSignIn } from "./oidc";
 import { startSession } from "./session";
 import { logger } from "../logger";
 import { assign, FORM_EDITOR, TEMPLATE_ADMIN, type RoleName } from "./roles";
@@ -53,15 +54,12 @@ const text = (value: unknown, length: number) => (typeof value === "string" ? va
  * A concurrent sign-in that loses the installation group must also end
  * the elevated session, even when it arrives during account creation.
  */
-export async function signInWithClaims(c: Context, claims: Claims, idToken: string) {
-  if (!emailVerified(claims) || !claims.email) {
-    logger.warn({ code: "unverified_email" }, "admin_login_denied");
-    throw new SignInRefused("unverified_email");
-  }
+export async function signInWithClaims(c: Context, { claims, idToken, expiresAt }: VerifiedSignIn) {
+  const verified = emailVerified(claims) && Boolean(claims.email);
   const { granted, superadminGroup } = access(claims);
   const subject = String(claims.sub);
-  if (granted.size === 0) {
-    // A verified sign-in without a role also ends access in the person's other browsers.
+  if (!verified || granted.size === 0) {
+    // The provider verified the subject, even when access has been withdrawn.
     await atomic(async () => {
       const [existing] = await q()
         .select({ id: users.id })
@@ -73,8 +71,9 @@ export async function signInWithClaims(c: Context, claims: Claims, idToken: stri
           .delete(sessions)
           .where(and(eq(sessions.kind, "admin"), eq(sessions.userId, existing.id)));
     });
-    logger.warn({ code: "no_portal_group" }, "admin_login_denied");
-    throw new SignInRefused("no_portal_group");
+    const code = verified ? "no_portal_group" : "unverified_email";
+    logger.warn({ code }, "admin_login_denied");
+    throw new SignInRefused(code);
   }
   const values = {
     email: text(claims.email, 254),
@@ -94,19 +93,8 @@ export async function signInWithClaims(c: Context, claims: Claims, idToken: stri
           if (!user.isActive) throw new SignInRefused("inactive_user");
           [user] = await q().update(users).set(values).where(eq(users.id, user.id)).returning();
         }
-        if (!superadminGroup) {
-          await q()
-            .delete(sessions)
-            .where(
-              and(
-                eq(sessions.userId, user!.id),
-                eq(sessions.kind, "admin"),
-                sql`${sessions.data} ? 'superadminGroup'`,
-              ),
-            );
-        }
         await assign(user!, granted);
-        return startSession(c, user!, idToken, superadminGroup);
+        return startSession(c, user!, [...granted], { idToken, expiresAt, superadminGroup });
       });
     } catch (error) {
       // Two first sign-ins of one person at once: the second finds the first's user.

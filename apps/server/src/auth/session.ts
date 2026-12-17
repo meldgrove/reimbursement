@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import type { RoleName } from "./roles";
 import { config } from "../config";
 import { sessions, users, type SessionData, type User } from "../db/schema";
 import { getDb } from "../db/client";
@@ -11,10 +12,8 @@ import { inTransaction, onCommit, q } from "../db/tx";
  * Browser sessions of this version (the Django version's sessions end at the
  * upgrade, src/db/django.ts). Two kinds, each with its own cookie:
  *
- * - admin: someone who signed in through the provider. It ends
- *   ADMIN_SESSION_SECONDS (8 hours) after sign-in, however it is used: an
- *   inactivity timeout would let ordinary use prolong admin access. It
- *   counts only while its user is active.
+ * - admin: expires with the ID token or one hour after its issue, whichever
+ *   comes first. Activity never extends access. The user must stay active.
  * - participant: binds drafts to a browser (src/participants.ts). It lasts
  *   PARTICIPANT_SESSION_SECONDS (7 days) and exists only once a draft was
  *   admitted.
@@ -64,11 +63,17 @@ function writeCookie(c: Context, name: string, token: string, expiresAt: Date) {
 export async function startSession(
   c: Context,
   user: Pick<User, "id">,
-  idToken = "",
-  superadminGroup?: string,
+  roles: RoleName[],
+  provider?: { idToken: string; expiresAt: Date; superadminGroup?: string },
 ): Promise<Date | null> {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + config().ADMIN_SESSION_SECONDS * 1000);
+  // Only the development login has no provider.
+  const expiresAt = provider?.expiresAt ?? new Date(Date.now() + config().ADMIN_SESSION_SECONDS * 1000);
+  const data = {
+    roles: roles.toSorted(),
+    issuer: provider && config().oidcIssuer,
+    superadminGroup: provider?.superadminGroup,
+  };
   await endSession(c);
   const started = await q().transaction(async (tx) => {
     const [active] = await tx
@@ -79,13 +84,19 @@ export async function startSession(
       // deadlock on last_login. This one waits for the other.
       .for("no key update");
     if (!active) return false;
+    // Roles are shared by all browsers. End sessions that proved different
+    // access under the same user lock as the role assignment.
+    await tx
+      .delete(sessions)
+      .where(and(eq(sessions.userId, user.id), eq(sessions.kind, "admin"), ne(sessions.data, data)));
+    if (expiresAt <= new Date()) return false;
     await tx.insert(sessions).values({
       id: tokenHash(token),
       kind: "admin",
       userId: user.id,
       expiresAt,
-      idToken,
-      data: superadminGroup ? { superadminGroup, issuer: config().oidcIssuer } : {},
+      idToken: provider?.idToken ?? "",
+      data,
     });
     await tx.update(users).set({ lastLogin: new Date() }).where(eq(users.id, user.id));
     return true;
@@ -115,10 +126,11 @@ export async function currentSession(c: Context): Promise<{ user: SessionUser; i
         eq(users.isActive, true),
       ),
     );
-  if (!row) return null;
+  // Sessions from before the one-hour limit have no role snapshot.
+  if (!row?.data.roles) return null;
+  if (row.data.issuer !== undefined && row.data.issuer !== config().oidcIssuer) return null;
   const group = row.data.superadminGroup;
-  if (group && (group !== config().KEYCLOAK_SUPERADMIN_GROUP || row.data.issuer !== config().oidcIssuer))
-    return null;
+  if (group && group !== config().KEYCLOAK_SUPERADMIN_GROUP) return null;
   return { user: { ...row.user, superadmin: Boolean(group) }, idToken: row.idToken };
 }
 

@@ -20,7 +20,7 @@ import { FORM_EDITOR, roles, TEMPLATE_ADMIN } from "./roles";
 /**
  * The admin area's sign-in (portal/auth.py, tests/test_admin_sessions.py of
  * the Django version): the provider's checks, roles from its groups at every
- * sign-in, the 8-hour session and sign-out.
+ * sign-in, the admin session limit and sign-out.
  */
 
 const NO_ACCESS = "/admin/no-access";
@@ -111,13 +111,20 @@ describe("sign-in to the admin area", () => {
   });
 
   it("replaces the roles at every sign-in from the groups claim", async () => {
-    await signIn(provider);
+    const first = await signIn(provider);
+    const second = await signIn(provider);
+    expect(await me(first.session)).toMatchObject({ isTemplateAdmin: true });
     provider.userInfo = claims({ groups: ["/reimbursement/editors"], email: "new@example.invalid" });
     const { session } = await signIn(provider);
     const [user] = await getDb().select().from(users);
     expect([...(await roles(user!))]).toEqual([FORM_EDITOR]);
     expect(user!.email).toBe("new@example.invalid");
+    expect(await me(first.session)).toBeNull();
+    expect(await me(second.session)).toBeNull();
     expect(await me(session)).toMatchObject({ isTemplateAdmin: false, isFormEditor: true });
+    provider.userInfo = claims();
+    expect(await me((await signIn(provider)).session)).toMatchObject({ isTemplateAdmin: true });
+    expect(await me(session)).toBeNull();
   });
 
   it("takes the groups of the verified ID token over those of the user info", async () => {
@@ -140,6 +147,21 @@ describe("sign-in to the admin area", () => {
     expect(session).toBeFalsy();
     expect(await getDb().select().from(users)).toEqual([]);
   });
+
+  it.each([{ groups: [] }, { email_verified: false }])(
+    "ends only this person's sessions when the provider withdraws access (%j)",
+    async (withdrawal) => {
+      const first = await signIn(provider);
+      provider.idToken = { claims: { sub: "subject-2" } };
+      provider.userInfo = claims({ sub: "subject-2" });
+      const other = await signIn(provider);
+      provider.idToken = {};
+      provider.userInfo = claims(withdrawal);
+      expect((await signIn(provider)).session).toBeFalsy();
+      expect(await me(first.session)).toBeNull();
+      expect(await me(other.session)).not.toBeNull();
+    },
+  );
 
   it("accepts email_verified as the string true", async () => {
     provider.userInfo = claims({ email_verified: "True" });
@@ -214,22 +236,62 @@ describe("sign-in to the admin area", () => {
     expect(await getDb().select().from(users)).toEqual([]);
   });
 
-  it("ends admin sessions 8 hours after sign-in, however they are used", async () => {
+  it("requires a fresh sign-in at one hour even during use or a provider outage", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    const start = new Date("2026-11-23T08:00:00Z");
+    const start = Date.parse("2026-11-23T08:00:00Z");
     vi.setSystemTime(start);
-    const { session } = await signIn(provider);
-    const [row] = await getDb().select().from(sessions);
-    expect(row!.expiresAt.getTime()).toBe(start.getTime() + config().ADMIN_SESSION_SECONDS * 1000);
-    vi.setSystemTime(new Date(start.getTime() + 7 * 3600 * 1000));
-    expect(await me(session)).not.toBeNull();
-    // Using it does not move the deadline.
-    const [again] = await getDb().select().from(sessions);
-    expect(again!.expiresAt).toEqual(row!.expiresAt);
-    vi.setSystemTime(new Date(start.getTime() + config().ADMIN_SESSION_SECONDS * 1000 + 1000));
-    expect(await me(session)).toBeNull();
+    provider.idToken = { claims: { exp: start / 1000 + 7200 } };
+    const { session, callback } = await signIn(provider);
+    const deadline = start + 3600_000;
+    const forms = () => request("GET", "/api/v1/admin/forms", { headers: sessionCookie(session!) });
+    vi.setSystemTime(deadline - 1);
+    expect((await forms()).status).toBe(200);
+    vi.setSystemTime(deadline);
+    provider.discovery = new TypeError("fetch failed");
+    expect((await forms()).status).toBe(401);
+    expect((await testApp().request("/oidc/authenticate/")).headers.get("location")).toBe(
+      "/admin/login?error=unavailable",
+    );
+    expect((await forms()).status).toBe(401);
+    expect(callback.headers.get("set-cookie")).toContain(new Date(deadline).toUTCString());
+    provider.discovery = DISCOVERY;
     const fresh = await signIn(provider);
     expect(await me(fresh.session)).not.toBeNull();
+    expect(await me(session)).toBeNull();
+  });
+
+  it.each([
+    { iat: -600, exp: 7200, lifetime: 3000 },
+    { iat: 30, exp: 7200, lifetime: 3600 },
+    { iat: 0, exp: 300, lifetime: 300 },
+  ])(
+    "limits access to $lifetime seconds for a token issued at $iat and expiring at $exp",
+    async ({ iat, exp, lifetime }) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const now = Math.floor(Date.now() / 1000);
+      vi.setSystemTime(now * 1000);
+      provider.idToken = { claims: { iat: now + iat, exp: now + exp } };
+      const { session } = await signIn(provider);
+      expect(await me(session)).not.toBeNull();
+      vi.setSystemTime((now + lifetime) * 1000);
+      expect(await me(session)).toBeNull();
+    },
+  );
+
+  it("rejects an hour-old token even if it has not expired", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    provider.idToken = { claims: { iat: now - 3600, exp: now + 300 } };
+    expect((await signIn(provider)).session).toBeFalsy();
+    expect(await getDb().select().from(sessions)).toEqual([]);
+  });
+
+  it("requires a new sign-in for sessions created before the one-hour limit", async () => {
+    const { session } = await signIn(provider);
+    expect(await me(session)).not.toBeNull();
+    await getDb()
+      .update(sessions)
+      .set({ data: {}, expiresAt: new Date(Date.now() + 8 * 3600_000) });
+    expect(await me(session)).toBeNull();
   });
 
   it("answers an error callback without a matching state with 400, and keeps the session", async () => {
