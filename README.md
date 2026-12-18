@@ -71,7 +71,8 @@ production data, or external account identifiers are included. Configure:
 - PostgreSQL, private storage, malware scanner, TLS proxy and health check settings.
 - Optionally `SENTRY_DSN` for error reports without claim content.
 
-In the admin area under Administration > General, enter the operator's name and legal page for
+Template admins can open **Administration** from the user menu or the shield in the header.
+Under **General**, enter the operator's name and legal page for
 the footer of public pages, and choose the app language (German or English), timezone,
 date format and number format (European 12,50 by default, or US 12.50). The app
 language applies to public pages, emails to participants and Finance, and the claim
