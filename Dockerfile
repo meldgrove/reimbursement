@@ -5,7 +5,7 @@
 #   migrate  apply database migrations (taking over a database of the Django version), then exit
 #   cli      operator commands, e.g. `cli settings list` (apps/server/src/commands); also on the PATH
 
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
@@ -50,7 +50,7 @@ FROM base AS prod-deps
 RUN npm ci --omit=dev --workspace @reimbursement/server --include-workspace-root=false --no-audit --no-fund \
     && mkdir -p apps/server/node_modules
 
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runtime
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
 # libseccomp2 for the document sandbox (the claim PDF's font comes with the
 # app, apps/server/assets/fonts). The user of the Django version (uid 10001),
 # which owns the private volume and which compose.yaml's backup agent runs as too.
