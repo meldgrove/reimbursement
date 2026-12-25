@@ -65,12 +65,11 @@ export const limits = {
   receiptRasterBytes: 512_000_000,
 };
 
+/** An attached file is fine (e-invoices carry their data as XML): only drawn pages reach the claim PDF. */
 const BLOCKED_PDF_KEYS = new Set([
   "JS",
   "JavaScript",
   "Launch",
-  "EmbeddedFiles",
-  "EmbeddedFile",
   "XFA",
   "SubmitForm",
   "ImportData",
