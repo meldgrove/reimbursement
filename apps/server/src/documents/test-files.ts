@@ -138,11 +138,6 @@ export function addLaunchAction(document: PDFDocument) {
   document.catalog.set(PDFName.of("OpenAction"), context.obj({ S: "Launch", F: PDFString.of("calc.exe") }));
 }
 
-/** An embedded file. */
-export async function addEmbeddedFile(document: PDFDocument) {
-  await document.attach(Buffer.from("synthetic attachment"), "note.txt", { mimeType: "text/plain" });
-}
-
 /** A PDF whose trailer names an encryption dictionary (the standard RC4 handler, empty user password). */
 export function encryptedPdf(): Buffer {
   const objects = [

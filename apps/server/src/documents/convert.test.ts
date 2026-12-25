@@ -28,7 +28,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildPdf, checkPdfObjects, DocumentError, limits, receiptImages, validateFile } from "./convert";
 import { PdfiumDocument } from "./pdfium";
 import {
-  addEmbeddedFile,
   addJavaScript,
   addLaunchAction,
   blankPdf,
@@ -154,10 +153,23 @@ describe("validate", () => {
       validateFile(file("encrypted.pdf", encryptedPdf()), directory, "receipt"),
       "encrypted_pdf",
     );
-    for (const add of [addJavaScript, addLaunchAction, addEmbeddedFile]) {
+    for (const add of [addJavaScript, addLaunchAction]) {
       const source = file("active.pdf", await pdfWith(add));
       await expectCode(validateFile(source, directory, "receipt"), "pdf_active_content");
     }
+  });
+
+  it("accepts an e-invoice, a PDF with its data attached as XML", async () => {
+    const attachInvoice = (document: PDFDocument) =>
+      document.attach(Buffer.from("<invoice/>"), "factur-x.xml", { mimeType: "text/xml" });
+    const source = file("invoice.pdf", await pdfWith(attachInvoice));
+    expect(await validateFile(source, directory, "receipt")).toMatchObject({ mediaType: "application/pdf" });
+
+    const scripted = await pdfWith(async (document) => {
+      await attachInvoice(document);
+      document.catalog.set(PDFName.of("OpenAction"), document.context.obj({ S: "JavaScript" }));
+    });
+    await expectCode(validateFile(file("js.pdf", scripted), directory, "receipt"), "pdf_active_content");
   });
 
   it("refuses active content wherever it is reachable", async () => {
