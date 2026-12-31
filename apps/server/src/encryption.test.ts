@@ -76,12 +76,12 @@ describe("sealed secrets", () => {
     expect(unseal(own)).toBeNull();
   });
 
-  it("open in every format of the other Meldgrove apps, and are written in the one earlier releases read", () => {
+  it("open in every format of the other Meldgrove apps, and are written as v2", () => {
     for (const { key, plain, stored } of examples.vectors) {
       secrets(DJANGO_SECRET, undefined, key);
       expect(unseal(stored)).toBe(plain);
     }
-    expect(seal("secret")).toMatch(/^gAAAA/);
+    expect(seal("secret")).toMatch(/^v2:/);
     secrets(DJANGO_SECRET, undefined, `${NEW},${OLD}`);
     expect(unseal(envelope(FORMATS, "v2").encrypt(parseKeys(OLD!), "later"))).toBe("later");
   });

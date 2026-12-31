@@ -7,8 +7,8 @@
  * DJANGO_SECRET_KEY's when it is set, otherwise AUTH_SECRET's. How to change a key:
  * docs/deployment.md, Change the encryption key.
  *
- * Written in the format of the Django version. A later release writes `v2`, once every
- * installation runs a release that reads it.
+ * Also reads Fernet, the format of the Django version. A new format is read by one release
+ * before a later one writes it, so a rollback can read everything.
  */
 import { hkdfSync } from "node:crypto";
 import { config } from "./config";
@@ -17,7 +17,7 @@ import { fernet } from "./fernet";
 
 const PURPOSE = "reimbursements: secrets entered in the admin area";
 
-const secrets = envelope({ ...FORMATS, fernet }, "fernet");
+const secrets = envelope({ ...FORMATS, fernet }, "v2");
 
 function keyOf(secret: string): Buffer {
   return Buffer.from(hkdfSync("sha256", Buffer.from(secret, "utf8"), Buffer.alloc(0), PURPOSE, 32));
