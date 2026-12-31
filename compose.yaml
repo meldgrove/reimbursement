@@ -28,6 +28,9 @@ x-application: &application
     # Still opens the secrets entered under Admin > Email that a version before sealed
     # with it, when AUTH_SECRET differs.
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+    # Encrypts those secrets: 32 bytes, base64; several keys separated by commas while
+    # changing it. Empty: a key derived from the secret above.
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
     # The public URL, e.g. https://reimbursement.example.invalid: sign-in sends the
     # provider back to it. Without APP_URL, the Django version's CSRF_TRUSTED_ORIGINS
     # stands in (its first https origin without a wildcard), and every origin it lists
@@ -193,7 +196,7 @@ services:
       APP_NAME: reimbursement
       APP_IMAGE: *image
       # Settings a restore needs that are not in the backup (names only).
-      APP_SECRETS: AUTH_SECRET,DJANGO_SECRET_KEY
+      APP_SECRETS: AUTH_SECRET,DJANGO_SECRET_KEY,ENCRYPTION_KEY
     volumes:
       - private_data:/data/private_data:ro
 

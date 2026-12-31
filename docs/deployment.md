@@ -88,8 +88,10 @@ set (exactly one address), else the first `https` origin of `CSRF_TRUSTED_ORIGIN
 without a wildcard. Every origin `CSRF_TRUSTED_ORIGINS` lists, wildcards included,
 may send changes, as in 0.4. With several addresses, set `APP_URL` to the one
 registered as the redirect URI. `DJANGO_SECRET_KEY` (or `AUTH_SECRET`, which wins when
-both are set) signs the sessions and seals the secrets entered under Administration > Email: a
-random secret of at least 50 characters.
+both are set) signs the sessions: a random secret of at least 50 characters.
+`ENCRYPTION_KEY` encrypts the secrets entered under Administration > Email: 32 bytes,
+base64 (`openssl rand -base64 32`). Without it, a key derived from the session secret
+encrypts them; [set one of your own](#change-the-encryption-key) at any time.
 
 After the first sign-in, set the operator's name and legal page (the footer of public
 pages), the app language, timezone and date format under Administration > General, and the accent
@@ -113,8 +115,8 @@ there. Forms take no claims until it is set up. Choose one provider:
   accepts it, and bounces go to the sender address.
 
 Also enter the reply address for Finance emails, a monitored inbox. Tokens, signing
-secrets and passwords entered there are stored encrypted with a key derived from
-`AUTH_SECRET` (or `DJANGO_SECRET_KEY`); after changing that secret, enter them again.
+secrets and passwords entered there are stored encrypted
+([encryption key](#change-the-encryption-key)).
 `cli settings` sets the same settings without a browser
 ([operator commands](#operator-commands)). See [operations](operations.md) for
 ambiguous delivery outcomes and retry controls.
@@ -235,10 +237,13 @@ While `BACKUP_URL` is empty, it idles.
 3. Let the backup end before the update window (`UPDATE_WINDOW`): automatic
    updates run migrations without anyone present.
 
-Keep the session secret apart from the backups: `AUTH_SECRET` if `.env` sets it, else
-`DJANGO_SECRET_KEY` (sessions, the open drafts of participants and the upload budgets
-of client networks are tied to it). A restore needs it, the backups do not hold it,
-and Backup shows both names on the source page.
+Keep `AUTH_SECRET`, `DJANGO_SECRET_KEY` and `ENCRYPTION_KEY` apart from the backups, each
+one that `.env` sets. Sessions, the open drafts of participants and the upload budgets of
+client networks are tied to `AUTH_SECRET`, or to `DJANGO_SECRET_KEY` without it. The
+secrets entered under Administration > Email are tied to `ENCRYPTION_KEY`; until you
+[set it](#change-the-encryption-key), to `DJANGO_SECRET_KEY`, or to `AUTH_SECRET` without
+it. A restore needs them, the backups do not hold them, and Backup shows their names on
+the source page. Keep a replaced one for as long as you keep backups made with it.
 
 With [automatic updates](updates.md), run the updater's host setup again once
 the app's folder has updater 0.2.2 or later (`git pull`): its deploy script
@@ -256,6 +261,34 @@ stopped, run overdue purges, apply recorded deletions, and run
 
 Back up PostgreSQL and the private files together, encrypted and off-host:
 [Operations](operations.md#backup-and-restore) has the rules.
+
+## Change the encryption key
+
+`ENCRYPTION_KEY` encrypts the secrets entered under Administration > Email. It takes
+several keys, separated by commas: the first one encrypts, all of them decrypt. The key
+derived from `AUTH_SECRET` or `DJANGO_SECRET_KEY` also decrypts, so an installation
+without `ENCRYPTION_KEY` starts at step 1 with no old key.
+
+1. Check that `compose.yaml` passes the key on: `grep ENCRYPTION_KEY compose.yaml` finds
+   it. If not, the file is older than the app: update the installation folder
+   (`git fetch --tags`, `git checkout` of your release). Then create a key:
+   `openssl rand -base64 32`.
+2. Set `ENCRYPTION_KEY=<new>,<old>` in `.env` (only `<new>` the first time) and run
+   `docker compose up -d`. `docker compose restart` would keep the old value.
+3. Run `docker compose run --rm -T migrate cli rotate-secrets`. It encrypts every saved
+   secret again. Repeat it until it reports `Encrypted again: 0` and nothing else to do.
+   If it says that `ENCRYPTION_KEY` is not set, go back to step 1.
+4. Set `ENCRYPTION_KEY=<new>` and run `docker compose up -d` again. Keep the old key for
+   as long as you keep backups made with it: the first time, that is `DJANGO_SECRET_KEY`
+   if `.env` sets it, else `AUTH_SECRET`.
+
+The command names what cannot be read: enter that secret again. Until then, keep the old
+key. Without `ENCRYPTION_KEY`, take these steps before you change `AUTH_SECRET`:
+otherwise the saved secrets have to be entered again.
+
+Saved secrets name the format they were encrypted in (`apps/server/src/envelope.ts`, and
+`fernet.ts` for the format of the Django version). When a release changes the algorithm,
+its notes say so; the same command then moves the saved secrets to it.
 
 ## Upgrade from 0.4
 
@@ -301,8 +334,9 @@ What changes:
   (MailerSend or an SMTP server, and the participant confirmation's text), and the
   operator and the legal page into Administration > General. Later versions do not. A server that
   ran a 0.4 preview with Administration > Email keeps its settings there; keep `DJANGO_SECRET_KEY`
-  in `.env`, so the secrets entered there still open when `AUTH_SECRET` differs. 0.4
-  ignores the page's table if you go back.
+  in `.env`, so the secrets entered there still open when `AUTH_SECRET` differs. If
+  you go back, 0.4.0 ignores the page's table; a 0.4 preview with the page asks for the
+  secrets again once `ENCRYPTION_KEY` has encrypted them.
 - The admin area is the app frame of the other Meldgrove apps. Its pages have new
   addresses (`/admin/claims`, `/admin/forms`, ...); links to the pages of 0.4 lead to
   the new ones. Participant links (`/f/<form>/`, `/received/<id>/`) stay.
@@ -363,6 +397,9 @@ encryption, and an entry in the audit log (`portal_operation`) with the actor
 | `cli settings show <name>` | What the page shows, as JSON |
 | `cli settings apply <name>` | Saves the JSON body on stdin that the page sends; then prints what `show` prints |
 | `cli settings test email --to <address>` | Sends the test email of Administration > Email |
+
+`cli rotate-secrets` encrypts the saved secrets again after
+[changing the encryption key](#change-the-encryption-key).
 
 The names are `email`, `general` and `appearance`. None of them is a list, so there is
 no `--id` and no `cli settings remove`. The app issues no tokens to other apps, so there
