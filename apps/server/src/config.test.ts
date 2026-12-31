@@ -73,6 +73,18 @@ describe("production settings", () => {
     expect(starts({ ...BASE, ...override })).toBe(Object.keys(override).length === 0);
   });
 
+  it("takes several encryption keys, none when compose.yaml passes it empty, and refuses anything else", () => {
+    const [one, two] = [1, 2].map((byte) => Buffer.alloc(32, byte).toString("base64"));
+    expect(starts({ ...BASE, ENCRYPTION_KEY: `${one}, ${two}` })).toBe(true);
+    expect(config().encryptionKeys).toHaveLength(2);
+    expect(starts({ ...BASE, ENCRYPTION_KEY: "" })).toBe(true);
+    expect(config().encryptionKeys).toEqual([]);
+    for (const wrong of ["REPLACE_WITH_32_RANDOM_BYTES_IN_BASE64", `${one},`]) {
+      expect(starts({ ...BASE, ENCRYPTION_KEY: wrong })).toBe(false);
+      expect(() => config()).toThrow(/ENCRYPTION_KEY: Must be 32 bytes, base64-encoded/);
+    }
+  });
+
   it("names AUTH_SECRET when compose.yaml passes it empty: neither name is in .env", () => {
     expect(starts({ ...BASE, AUTH_SECRET: "", DJANGO_SECRET_KEY: "" })).toBe(false);
     expect(() => config()).toThrow(/AUTH_SECRET: Set a random secret of at least 50 characters/);

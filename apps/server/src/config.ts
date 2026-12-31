@@ -1,6 +1,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { SERVER_ROOT } from "./paths";
+import { parseKeys } from "./envelope";
 import { OperatorError } from "./operator-error";
 
 /**
@@ -61,6 +62,11 @@ const schema = z
     AUTH_SECRET: optional(z.string()),
     /** Django version: the same secret under its old name. */
     DJANGO_SECRET_KEY: optional(z.string()),
+    /**
+     * Encrypts the secrets admins enter (encryption.ts): 32 bytes, base64. Several, separated
+     * by commas: the first encrypts, all decrypt. Unset: a key derived from the secret above.
+     */
+    ENCRYPTION_KEY: optional(z.string()),
     LOG_LEVEL: withDefault(z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]), "info"),
     /** Apply database migrations when the process starts (single-container setups). */
     RUN_MIGRATIONS: flag,
@@ -246,6 +252,7 @@ type Parsed = z.infer<typeof schema>;
 type Derived =
   | "APP_URL"
   | "AUTH_SECRET"
+  | "ENCRYPTION_KEY"
   | "HOST"
   | "DATABASE_URL"
   | "PRIVATE_STORAGE_ROOT"
@@ -265,6 +272,8 @@ export type Config = Omit<Parsed, Derived> & {
   APP_URL: string;
   HOST: string;
   AUTH_SECRET: string;
+  /** The keys of ENCRYPTION_KEY; empty when it is not set. */
+  encryptionKeys: Buffer[];
   DATABASE_URL: string;
   PRIVATE_STORAGE_ROOT: string;
   DEPLOYMENT_ENV: "development" | "staging" | "production";
@@ -384,6 +393,13 @@ export function config(): Config {
     problems.push("AUTH_SECRET: Must have at least 32 characters");
   }
 
+  let encryptionKeys: Buffer[] = [];
+  try {
+    if (value.ENCRYPTION_KEY) encryptionKeys = parseKeys(value.ENCRYPTION_KEY);
+  } catch (error) {
+    problems.push(`ENCRYPTION_KEY: ${(error as Error).message} (openssl rand -base64 32)`);
+  }
+
   const databaseUrl = value.DATABASE_URL ?? (isDevelopment ? DEV_DATABASE_URL : "");
   if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
     problems.push("DATABASE_URL: Set the PostgreSQL URL");
@@ -447,6 +463,7 @@ export function config(): Config {
     APP_URL: appUrl,
     HOST: value.HOST ?? (env("NODE_ENV") === "production" ? "0.0.0.0" : "127.0.0.1"),
     AUTH_SECRET: secret,
+    encryptionKeys,
     DATABASE_URL: databaseUrl,
     PRIVATE_STORAGE_ROOT: path.resolve(
       value.PRIVATE_STORAGE_ROOT ?? path.resolve(SERVER_ROOT, "../../var/private"),

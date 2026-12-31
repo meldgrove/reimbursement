@@ -24,6 +24,9 @@ Versions up to 0.4 were a Django app.
   version (`db/schema.ts`); `db/django.ts` takes over a 0.3/0.4 database in place. Add
   columns to existing tables with a database default, so 0.4 still runs after a
   rollback. Migrations: `npm run db:generate`.
+- Secrets that admins enter are sealed with `encryption.ts`. Name a new column with them
+  in `commands/rotate-secrets.ts`. Keep `envelope.ts`, `rotate-secrets.ts`, `fernet.ts`
+  and `envelope-vectors.json` the same as in the other Meldgrove apps.
 - Logs and error reports never contain claim content: no names, addresses, IBANs,
   receipt text or error messages of libraries.
 - Participant texts are English in the code and German in

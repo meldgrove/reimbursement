@@ -13,7 +13,8 @@ import { eq, sql } from "drizzle-orm";
 import { config } from "../config";
 import { emailSettings, type EmailSettingsRow } from "../db/schema";
 import { q } from "../db/tx";
-import { seal, unseal } from "../encryption";
+import { seal, storedSecrets, unseal } from "../encryption";
+import { renewSecrets } from "../rotate-secrets";
 
 export const LOCAL = "local";
 export const MAILERSEND = "mailersend";
@@ -124,10 +125,12 @@ export async function loadEmailSettings(): Promise<EmailSettingsRow> {
 /** Saves the whole row (id 1), creating it first; the last save wins, as with Django's admin. */
 export async function saveEmailSettings(values: EmailSettingsValues): Promise<EmailSettingsRow> {
   const now = new Date();
+  const saved = { ...values };
+  for (const field of Object.values(SEALED)) saved[field] = renewSecrets(values[field], storedSecrets);
   const [row] = await q()
     .insert(emailSettings)
-    .values({ ...values, id: EMAIL_SETTINGS_ID, updatedAt: now })
-    .onConflictDoUpdate({ target: emailSettings.id, set: { ...values, updatedAt: now } })
+    .values({ ...saved, id: EMAIL_SETTINGS_ID, updatedAt: now })
+    .onConflictDoUpdate({ target: emailSettings.id, set: { ...saved, updatedAt: now } })
     .returning();
   return row!;
 }

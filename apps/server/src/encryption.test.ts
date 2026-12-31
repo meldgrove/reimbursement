@@ -1,8 +1,10 @@
 // The encryption cases of tests/test_email_settings.py of the Django version, and the
-// proof that sealed values open in both versions.
+// proof that values the Django version sealed still open.
 import { afterEach, describe, expect, it } from "vitest";
 import { overrideConfigForTests } from "./config";
-import { encrypt, keyForTests, seal, unseal } from "./encryption";
+import { seal, storedSecrets, unseal } from "./encryption";
+import { envelope, FORMATS, parseKeys } from "./envelope";
+import examples from "./envelope-vectors.json" with { type: "json" };
 
 /** The secret the Django fixtures below were sealed with (`uv run python` in the Django version). */
 const DJANGO_SECRET = "django-secret-for-interop-fixtures-0123456789abcdefghijklmnop";
@@ -12,9 +14,6 @@ const DJANGO_TOKEN =
 /** encryption.seal("pässword ✓ ") of the Django version. */
 const DJANGO_NON_ASCII =
   "gAAAAABrBBea_lXghMZ5DoYzpeHnbPEAW_aYfufRkhGRbbPdpD0vu1tFlCeGRARVjV0LXL_Mev0OlTaHawX_jKJUVWVnh3F3Tw==";
-/** Fernet._encrypt_from_parts("pässword ✓ ", 1795400000, bytes(range(16))) with the Django key. */
-const DJANGO_FROM_PARTS =
-  "gAAAAABrA6FAAAECAwQFBgcICQoLDA0OD7Jd2K0IkQqKrQhFQDitPkWQC5FWmT6JF0K11U2sWDmq4FApEqxh6iUZdY5Mk_diUA==";
 
 let restore: (() => void) | undefined;
 afterEach(() => {
@@ -22,12 +21,23 @@ afterEach(() => {
   restore = undefined;
 });
 
-function secrets(authSecret: string, djangoSecretKey?: string) {
+const [OLD, NEW] = [1, 2].map((byte) => Buffer.alloc(32, byte).toString("base64"));
+
+function secrets(authSecret: string, djangoSecretKey?: string, encryptionKey?: string) {
   restore?.();
-  restore = overrideConfigForTests({ AUTH_SECRET: authSecret, DJANGO_SECRET_KEY: djangoSecretKey });
+  restore = overrideConfigForTests({
+    AUTH_SECRET: authSecret,
+    DJANGO_SECRET_KEY: djangoSecretKey,
+    encryptionKeys: encryptionKey ? parseKeys(encryptionKey) : [],
+  });
 }
 
 describe("sealed secrets", () => {
+  it("opens a value that was wrapped into lines", () => {
+    secrets("auth", DJANGO_SECRET);
+    expect(unseal(`${DJANGO_TOKEN.slice(0, 76)}\n${DJANGO_TOKEN.slice(76)}\n`)).toBe("mlsn.synthetic-token");
+  });
+
   it("open only with the secret key or its fallback", () => {
     secrets("test-secret-test-secret-test-secret-test-secret-1234");
     const sealed = seal("mlsn.synthetic-token");
@@ -42,17 +52,38 @@ describe("sealed secrets", () => {
     expect(unseal(sealed)).toBe("mlsn.synthetic-token");
   });
 
-  it("seal with DJANGO_SECRET_KEY when it is set, so 0.4.2 opens a replaced secret after a rollback", () => {
-    secrets("another-secret-key-".repeat(4), DJANGO_SECRET);
-    const replaced = seal("mlsn.replaced-token");
-    // 0.4.2 reads only DJANGO_SECRET_KEY.
-    secrets(DJANGO_SECRET);
-    expect(unseal(replaced)).toBe("mlsn.replaced-token");
-    // AUTH_SECRET still opens what this version sealed before DJANGO_SECRET_KEY was set.
+  it("seal with DJANGO_SECRET_KEY when it is set, and open what AUTH_SECRET sealed", () => {
     secrets("another-secret-key-".repeat(4));
     const before = seal("mlsn.before");
     secrets("another-secret-key-".repeat(4), DJANGO_SECRET);
     expect(unseal(before)).toBe("mlsn.before");
+    const replaced = seal("mlsn.replaced-token");
+    secrets(DJANGO_SECRET);
+    expect(unseal(replaced)).toBe("mlsn.replaced-token");
+  });
+
+  it("move from the derived key to ENCRYPTION_KEY, and to the next one", () => {
+    secrets(DJANGO_SECRET, undefined, OLD);
+    expect(unseal(DJANGO_TOKEN)).toBe("mlsn.synthetic-token");
+    const own = storedSecrets.renew(DJANGO_TOKEN);
+    // Independent of the session secret from here on.
+    secrets("another-secret-key-".repeat(4), undefined, `${NEW},${OLD}`);
+    expect(unseal(own)).toBe("mlsn.synthetic-token");
+    const next = storedSecrets.renew(own);
+    expect(storedSecrets.renew(next)).toBe(next);
+    secrets("another-secret-key-".repeat(4), undefined, NEW);
+    expect(unseal(next)).toBe("mlsn.synthetic-token");
+    expect(unseal(own)).toBeNull();
+  });
+
+  it("open in every format of the other Meldgrove apps, and are written in the one earlier releases read", () => {
+    for (const { key, plain, stored } of examples.vectors) {
+      secrets(DJANGO_SECRET, undefined, key);
+      expect(unseal(stored)).toBe(plain);
+    }
+    expect(seal("secret")).toMatch(/^gAAAA/);
+    secrets(DJANGO_SECRET, undefined, `${NEW},${OLD}`);
+    expect(unseal(envelope(FORMATS, "v2").encrypt(parseKeys(OLD!), "later"))).toBe("later");
   });
 
   it("open what the Django version sealed with the same secret", () => {
@@ -63,15 +94,11 @@ describe("sealed secrets", () => {
     expect(unseal(DJANGO_TOKEN)).toBeNull();
   });
 
-  it("are the tokens the Django version makes, so it opens them too", () => {
-    const iv = Buffer.from(Array.from({ length: 16 }, (_, index) => index));
-    expect(encrypt("pässword ✓ ", keyForTests(DJANGO_SECRET), 1_795_400_000, iv)).toBe(DJANGO_FROM_PARTS);
-  });
-
   it("are unreadable, not an error, when damaged", () => {
     secrets(DJANGO_SECRET);
     expect(unseal(`${DJANGO_TOKEN.slice(0, -6)}AAAAA=`)).toBeNull();
     expect(unseal("not a token")).toBeNull();
     expect(unseal("gAAAAAä")).toBeNull();
+    expect(unseal("v9:from-the-future")).toBeNull();
   });
 });
