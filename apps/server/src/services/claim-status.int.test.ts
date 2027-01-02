@@ -60,6 +60,18 @@ async function loaded(id: string): Promise<Claim> {
   return claim!;
 }
 
+it("a reference names a claim by its ID or bookkeeping reference, with spaces around it or not", async () => {
+  const form = await createForm();
+  const claim = await claimIn(form, CLAIM_STATES.RECEIVED, null);
+  await claimIn(form, CLAIM_STATES.RECEIVED, null);
+  const reference = "Erst/2026-01-02/test/beispiel/000001";
+  await getDb().update(claims).set({ bookkeepingReference: reference }).where(eq(claims.id, claim.id));
+  for (const given of [claim.id, ` ${claim.id.toUpperCase()} `, reference, ` ${reference}\n`])
+    expect((await claimStatus.annotate(claimStatus.forReference(given))).map((row) => row.id)).toEqual([
+      claim.id,
+    ]);
+});
+
 describe("claim status", () => {
   it.each(CASES)(
     "one rule decides what operators and participants see (%s, %s)",

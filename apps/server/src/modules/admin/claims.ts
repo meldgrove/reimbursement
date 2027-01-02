@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { and, asc, count, desc, eq, exists, gte, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 import type {
   ArchiveAnswer,
   ClaimDetail,
@@ -30,7 +30,7 @@ import * as claimStatus from "../../services/claim-status";
 import * as delivery from "../../services/delivery";
 import * as operations from "../../services/operations";
 import * as retention from "../../services/retention";
-import { actor, archivingMessage, body, contains, idsOf, pageOf, pagesOf, PAGE_SIZE } from "./common";
+import { actor, archivingMessage, body, claimSearch, idsOf, pageOf, pagesOf, PAGE_SIZE } from "./common";
 
 /**
  * Claims in the admin area (ClaimAdmin of portal/admin.py): the list with its
@@ -113,28 +113,6 @@ async function visibleClaim(user: User, id: string): Promise<Annotated> {
   const [row] = await annotatedQuery(and(eq(claims.id, id), await visibleClaims(user)));
   if (!row) throw notFound("This claim does not exist or you may not see it.");
   return annotated(row);
-}
-
-/** Search like Django's ClaimAdmin: a full ID, or every word in the name, email or exact reference. */
-function searchCondition(term: string): SQL | undefined {
-  const value = term.trim();
-  if (!value) return undefined;
-  const hex = value.replace(/^urn:uuid:/i, "").replace(/[{}-]/g, "");
-  if (/^[0-9a-f]{32}$/i.test(hex)) {
-    const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-    return eq(claims.id, id.toLowerCase());
-  }
-  return and(
-    ...value
-      .split(/\s+/)
-      .map((word) =>
-        or(
-          ilike(claims.fullName, contains(word)),
-          ilike(claims.email, contains(word)),
-          eq(claims.bookkeepingReference, word),
-        )!,
-      ),
-  );
 }
 
 /** A part of the submission time in the app timezone (Django's date hierarchy works in it). */
@@ -248,7 +226,7 @@ router.get("/admin/claims", async (c) => {
   const visible = await visibleClaims(user);
   const base: SQL[] = [visible, claimStatus.listed(option || null)];
   if (/^[1-9][0-9]{0,15}$/.test(form)) base.push(eq(claims.formId, Number(form)));
-  const search = searchCondition(term);
+  const search = claimSearch(term);
   if (search) base.push(search);
   const undated = and(...base);
   const where = year ? and(undated, submittedIn(year, month, day)) : undated;

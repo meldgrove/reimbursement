@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { overrideConfigForTests } from "../config";
 import {
   claimPdfKey,
+  filesRemoved,
   heartbeatAge,
   newWorkspaceKey,
   normalizedUploadKey,
@@ -95,6 +96,18 @@ describe("writes", () => {
     expect(readFileSync(pathFor("outbox/a1.eml"), "utf8")).toBe("From: x");
     removeKeys("outbox/a1.eml", "outbox/a1.eml", "", null, "outbox/never.eml");
     expect(existsSync(pathFor("outbox/a1.eml"))).toBe(false);
+  });
+});
+
+describe("a deletion", () => {
+  it("is unfinished only when the filesystem refused", async () => {
+    mkdirSync(pathFor("pdf/folder.pdf"), { recursive: true });
+    expect(await filesRemoved(async () => removeKeys("pdf/missing.pdf"))).toBe(true);
+    expect(await filesRemoved(async () => removeKeys("pdf/folder.pdf"))).toBe(false);
+    // Neither a key that names no artifact nor a database error is left to the cleanup.
+    await expect(filesRemoved(async () => removeKeys("../outside"))).rejects.toThrow("invalid_key");
+    const query = Object.assign(new Error("deadlock"), { code: "40P01" });
+    await expect(filesRemoved(() => Promise.reject(query))).rejects.toBe(query);
   });
 });
 

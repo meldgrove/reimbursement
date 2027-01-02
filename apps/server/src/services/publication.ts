@@ -12,26 +12,41 @@
  * save of a new form is idempotent per creation key, so a retried autosave
  * never creates a second form. Only template admins delete forms, and only
  * drafts or archived forms without participant drafts or claims.
+ *
+ * `saveForm`, `setArchived` and `deleteForms` each are one transaction that
+ * decides from the forms as it locked them, always in id order: changes made
+ * at the same time neither undo each other nor deadlock. They cover only the
+ * forms the person manages and refuse with an AppError.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { formatDate, parseDate, zonedInstants, zonedParts } from "@reimbursement/shared/dates";
 import { isEmail } from "@reimbursement/shared/email";
 import type {
   DateTimeInput,
+  FormSaveInput,
   FormSettings,
   FormStatus,
   PublicationAction,
 } from "@reimbursement/shared/api/admin";
 import { config } from "../config";
-import { claims, drafts, formOwners, forms, type Form, type User } from "../db/schema";
+import { claims, drafts, formOwners, forms, formTemplates, type Form, type User } from "../db/schema";
 import { atomic, q } from "../db/tx";
+import { AppError, forbidden, notFound, validationError } from "../http/errors";
 import { applied } from "../i18n";
 import { isTemplateAdmin, managedForms } from "../auth/roles";
-import { FieldValueError, fieldOptions, validateFieldValue, type FormWithTemplate } from "../models";
+import {
+  FieldValueError,
+  fieldOptions,
+  templateFieldsOf,
+  validateFieldValue,
+  type FormWithTemplate,
+} from "../models";
+
+type Person = Pick<User, "id" | "isActive" | "isSuperuser">;
 
 /** The status a publication action leads to; no action keeps the current one. */
-export const ACTIONS: Readonly<Record<PublicationAction, FormStatus | null>> = {
+const ACTIONS: Readonly<Record<PublicationAction, FormStatus | null>> = {
   "": null,
   publish: "published",
   unpublish: "draft",
@@ -40,16 +55,11 @@ export const ACTIONS: Readonly<Record<PublicationAction, FormStatus | null>> = {
 };
 
 /** Settings a draft may leave empty. Internal values may stay empty too. */
-export const DRAFT_OPTIONAL: ReadonlySet<string> = new Set(["name", "slug", "recipient", "supportEmail"]);
-
-/** A publication request that cannot be carried out. The message is for the admin area. */
-export class Refused extends Error {
-  override name = "Refused";
-}
+const DRAFT_OPTIONAL: ReadonlySet<string> = new Set(["name", "slug", "recipient", "supportEmail"]);
 
 /** The status `form` (null for a new form) has after an action of ACTIONS. */
-export function statusAfter(form: Pick<Form, "status"> | null, action: string): FormStatus {
-  if (!Object.hasOwn(ACTIONS, action)) throw new Refused("Invalid status change.");
+function statusAfter(form: Pick<Form, "status"> | null, action: string): FormStatus {
+  if (!Object.hasOwn(ACTIONS, action)) throw new AppError(400, "refused", "Invalid status change.");
   return ACTIONS[action as PublicationAction] ?? (form?.status as FormStatus | undefined) ?? "draft";
 }
 
@@ -78,7 +88,7 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 const stripped = (value: unknown) => text(value).trim();
 
 /** The form's settings and values once they validated, ready to store. */
-export type ValidSettings = Pick<
+type ValidSettings = Pick<
   Form,
   | "name"
   | "title"
@@ -96,9 +106,6 @@ export type ValidSettings = Pick<
   | "fieldValues"
   | "status"
 >;
-
-export type Validation =
-  { ok: true; settings: ValidSettings } | { ok: false; errors: Record<string, string> };
 
 /** A date of the app date format (or ISO) as YYYY-MM-DD, null when empty; undefined when invalid. */
 function dateValue(value: unknown): string | null | undefined {
@@ -155,15 +162,16 @@ function moment(value: Date | null): DateTimeInput {
  * Validates a form's settings for the status it will have once saved
  * (Django's SettingsForm of a template and status): missing settings count
  * as empty. A form editor cannot choose the start page: the current choice
- * stays (`canChoosePrimary` false).
+ * stays (`canChoosePrimary` false). Errors refuse with a message per setting
+ * (`values.<key>` for internal values).
  */
-export async function validateSettings(
+async function validateSettings(
   template: Pick<FormWithTemplate, "fields">,
   status: FormStatus,
   input: Partial<FormSettings>,
-  options: { existing?: Form | null; canChoosePrimary: boolean },
-): Promise<Validation> {
-  const existing = options.existing ?? null;
+  options: { existing: Form | null; canChoosePrimary: boolean },
+): Promise<ValidSettings> {
+  const { existing } = options;
   const drafting = status !== "published";
   const errors: Record<string, string> = {};
   const required = (name: string) => !(drafting && DRAFT_OPTIONAL.has(name));
@@ -254,31 +262,28 @@ export async function validateSettings(
     if (taken) errors.slug = "Form with this Short name for the link already exists.";
   }
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (Object.keys(errors).length > 0) throw validationError(errors, "Please correct the marked fields.");
   return {
-    ok: true,
-    settings: {
-      name,
-      title,
-      description,
-      slug,
-      // The start page changes only when the editor sends it: a save of other
-      // settings keeps a handover made meanwhile.
-      primary:
-        options.canChoosePrimary && typeof input.primary === "boolean"
-          ? input.primary
-          : (existing?.primary ?? false),
-      opensAt: opensAt as Date | null,
-      closesAt: closesAt as Date | null,
-      instructions,
-      purposeOptions,
-      tripStart: tripStart ?? null,
-      tripEnd: tripEnd ?? null,
-      recipient,
-      supportEmail,
-      fieldValues: values,
-      status,
-    },
+    name,
+    title,
+    description,
+    slug,
+    // The start page changes only when the editor sends it: a save of other
+    // settings keeps a handover made meanwhile.
+    primary:
+      options.canChoosePrimary && typeof input.primary === "boolean"
+        ? input.primary
+        : (existing?.primary ?? false),
+    opensAt: opensAt as Date | null,
+    closesAt: closesAt as Date | null,
+    instructions,
+    purposeOptions,
+    tripStart: tripStart ?? null,
+    tripEnd: tripEnd ?? null,
+    recipient,
+    supportEmail,
+    fieldValues: values,
+    status,
   };
 }
 
@@ -303,76 +308,173 @@ export function settingsOf(form: Form): FormSettings {
   };
 }
 
+/** Locks the forms matching `where` in id order, as every writer does, and reads them under the lock. */
+function lockForms(where: SQL | undefined): Promise<Form[]> {
+  return q().select().from(forms).where(where).orderBy(asc(forms.id)).for("update");
+}
+
+const NOT_MANAGED = "This form does not exist or you may not manage it.";
+
+/** A form the person manages (404 for any other, like an unknown one). */
+export async function managedForm(person: Person, id: number): Promise<Form> {
+  const [form] = await q()
+    .select()
+    .from(forms)
+    .where(and(eq(forms.id, id), await managedForms(person)));
+  if (!form) throw notFound(NOT_MANAGED);
+  return form;
+}
+
 /**
- * Stores a form whose settings validated; a new form records its creation key.
+ * Saves a form's settings, with a publication change (`action`) or none;
+ * refused settings change nothing. The target is an existing form, or a new
+ * one of a template: a retry with the same creation key updates the form the
+ * first save made. The status and the start page follow what the form has
+ * under its lock, so a save that raced an archiving or a handover does not
+ * undo it.
+ *
  * The start page is one form at most: marking another one hands it over.
  * The creator owns a new form. Form editors stay owners of every form they
  * save, so nobody locks themselves out of a form they are editing.
  */
-export async function save(
-  settings: ValidSettings,
-  person: Pick<User, "id" | "isActive" | "isSuperuser">,
-  options: { existing?: Form | null; templateId: number; creationKey?: string | null },
-): Promise<Form> {
+export async function saveForm(
+  person: Person,
+  input: FormSaveInput,
+  target: { id: number } | { templateId: number; creationKey: string | null },
+): Promise<{ form: Form; created: boolean }> {
   return atomic(async () => {
-    const values = { ...settings, primary: settings.status === "archived" ? false : settings.primary };
+    const id = "id" in target ? target.id : await createdBefore(person, target.creationKey);
+    const existing = id === null ? null : await lockForSave(person, id, input.primary === true);
+    if (!existing) {
+      await requireTemplate((target as { templateId: number }).templateId);
+      if (input.primary === true) await lockStartPage();
+    }
+    const admin = await isTemplateAdmin(person);
+    const status = statusAfter(existing, typeof input.action === "string" ? input.action : "");
+    const templateId = existing ? existing.templateId : (target as { templateId: number }).templateId;
+    const values = await validateSettings({ fields: await templateFieldsOf(templateId) }, status, input, {
+      existing,
+      canChoosePrimary: admin,
+    });
+    if (status === "archived") values.primary = false;
     if (values.primary) {
-      const others = options.existing
-        ? and(eq(forms.primary, true), ne(forms.id, options.existing.id))
-        : eq(forms.primary, true);
+      const others = and(eq(forms.primary, true), existing ? ne(forms.id, existing.id) : undefined);
       await q().update(forms).set({ primary: false }).where(others);
     }
-    let form: Form;
-    if (options.existing) {
-      [form] = (await q()
-        .update(forms)
-        .set({ ...values, updatedAt: new Date() })
-        .where(eq(forms.id, options.existing.id))
-        .returning()) as [Form];
-    } else {
-      [form] = (await q()
-        .insert(forms)
-        .values({ ...values, templateId: options.templateId, creationKey: options.creationKey ?? null })
-        .returning()) as [Form];
-    }
-    if (!options.existing || !(await isTemplateAdmin(person))) {
+    const [form] = (
+      existing
+        ? await q()
+            .update(forms)
+            .set({ ...values, updatedAt: new Date() })
+            .where(eq(forms.id, existing.id))
+            .returning()
+        : await q()
+            .insert(forms)
+            .values({
+              ...values,
+              templateId,
+              creationKey: (target as { creationKey: string | null }).creationKey,
+            })
+            .returning()
+    ) as [Form];
+    if (!existing || !admin) {
       await q().insert(formOwners).values({ formId: form.id, userId: person.id }).onConflictDoNothing();
     }
-    return form;
+    return { form, created: !existing };
   });
 }
 
-/** The form an earlier first save with this creation key made, if this person manages it. */
-export async function created(
-  person: Pick<User, "id" | "isActive" | "isSuperuser">,
-  creationKey: string,
-): Promise<Form | null> {
-  const [form] = await q()
-    .select()
-    .from(forms)
-    .where(and(eq(forms.creationKey, creationKey), await managedForms(person)));
-  return form ?? null;
+async function requireTemplate(id: number) {
+  const [template] = await q()
+    .select({ id: formTemplates.id })
+    .from(formTemplates)
+    .where(eq(formTemplates.id, id));
+  if (!template) throw notFound("No template has this ID.");
 }
 
-/** Archives a form, or returns an archived form as a draft. Returns whether it changed. */
-export async function setArchived(form: Pick<Form, "id" | "status">, archived: boolean): Promise<boolean> {
-  if (archived === (form.status === "archived")) return false;
-  await q()
-    .update(forms)
-    .set(
-      archived
-        ? { status: "archived", primary: false, updatedAt: new Date() }
-        : { status: "draft", updatedAt: new Date() },
-    )
-    .where(eq(forms.id, form.id));
-  return true;
+/**
+ * The form an earlier first save with this creation key made, if this person
+ * manages it. Saves with the same key wait for each other, so a retry that
+ * overtakes its timed-out first save finds that form instead of reporting its
+ * link as taken.
+ */
+async function createdBefore(person: Person, creationKey: string | null): Promise<number | null> {
+  if (!creationKey) return null;
+  await q().execute(sql`select pg_advisory_xact_lock(hashtext(${`form-creation:${creationKey}`}))`);
+  const [form] = await q()
+    .select({ id: forms.id })
+    .from(forms)
+    .where(and(eq(forms.creationKey, creationKey), await managedForms(person)));
+  return form?.id ?? null;
+}
+
+/**
+ * Start-page assignments (handovers and new start pages) run one at a time, so
+ * the start page read after this stays the start page until this one commits.
+ */
+async function lockStartPage() {
+  await q().execute(sql`select pg_advisory_xact_lock(hashtext('reimbursements.primary-form'))`);
+}
+
+/** The form under its lock; a handover locks the current start page with it. */
+async function lockForSave(person: Person, id: number, handover: boolean): Promise<Form> {
+  // Nobody waits for, or holds, a form they do not manage.
+  await managedForm(person, id);
+  if (handover) {
+    await lockStartPage();
+    const current = await q().select({ id: forms.id }).from(forms).where(eq(forms.primary, true));
+    // Together and in id order: a handover never holds its own form while it waits for the start page.
+    await lockForms(inArray(forms.id, [id, ...current.map((row) => row.id)]));
+  }
+  const [form] = await lockForms(and(eq(forms.id, id), await managedForms(person)));
+  if (!form) throw notFound(NOT_MANAGED);
+  return form;
+}
+
+/** Archives forms, or returns archived forms as drafts. Returns how many changed. */
+export async function setArchived(person: Person, ids: number[], archived: boolean): Promise<number> {
+  return atomic(async () => {
+    const locked = await lockForms(and(inArray(forms.id, ids), await managedForms(person)));
+    const changing = locked.filter((form) => archived !== (form.status === "archived"));
+    if (changing.length === 0) return 0;
+    await q()
+      .update(forms)
+      .set({
+        ...(archived ? { status: "archived", primary: false } : { status: "draft" }),
+        updatedAt: new Date(),
+      })
+      .where(
+        inArray(
+          forms.id,
+          changing.map((form) => form.id),
+        ),
+      );
+    return changing.length;
+  });
+}
+
+/** Deletes forms, all or none. Returns how many were deleted. */
+export async function deleteForms(person: Person, ids: number[]): Promise<number> {
+  return atomic(async () => {
+    const locked = await lockForms(and(inArray(forms.id, ids), await managedForms(person)));
+    for (const form of locked)
+      if (!(await mayDelete(person, form)))
+        throw forbidden("Only drafts and archived forms without claims can be deleted.");
+    if (locked.length > 0)
+      await q()
+        .delete(forms)
+        .where(
+          inArray(
+            forms.id,
+            locked.map((form) => form.id),
+          ),
+        );
+    return locked.length;
+  });
 }
 
 /** Only template admins delete forms, and only drafts or archived forms without claims or drafts. */
-export async function mayDelete(
-  person: Pick<User, "id" | "isActive" | "isSuperuser">,
-  form: Pick<Form, "id" | "status">,
-): Promise<boolean> {
+export async function mayDelete(person: Person, form: Pick<Form, "id" | "status">): Promise<boolean> {
   if (!(await isTemplateAdmin(person)) || form.status === "published") return false;
   const [used] = await q()
     .select({ one: sql`1` })

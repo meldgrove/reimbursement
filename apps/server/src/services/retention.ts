@@ -29,7 +29,7 @@ import { recoverAbandonedWorkspaces } from "./capacity";
 import { CLAIM_STATES } from "./claim-status";
 import * as outbound from "./outbound";
 import * as queue from "./queue";
-import { removeKeys, sweepOrphans, type ArtifactOwners } from "./storage";
+import { filesRemoved, removeKeys, sweepOrphans, type ArtifactOwners } from "./storage";
 import { DELIVERED, FAILED, UNKNOWN } from "./transport";
 import { expireDraft, expireUnattached, removeFiles } from "./uploads";
 
@@ -80,7 +80,7 @@ export async function followDelivery(
   await q().update(claims).set({ pdfDue, retentionDue }).where(eq(claims.id, claim.id));
 }
 
-/** A job or execution workspace still uses the claim; purge later. */
+/** A job or execution workspace still uses the claim; its purge cannot begin. */
 export class ClaimBusy extends Error {
   constructor() {
     super("claim_busy");
@@ -129,6 +129,21 @@ export async function beginPurge(claim: Pick<Claim, "id">) {
   await queue.cancelClaimJobs(claim.id);
 }
 
+/**
+ * Runs a deletion of a claim's content. Returns whether it finished: false,
+ * and logged as `failure`, while something still uses the claim or its files
+ * cannot be removed. The worker's cleanup then finishes it.
+ */
+async function finished(claimId: string, failure: string, deletion: () => Promise<void>): Promise<boolean> {
+  try {
+    if (await filesRemoved(deletion)) return true;
+  } catch (error) {
+    if (!(error instanceof ClaimBusy)) throw error;
+  }
+  logger.error({ reference: claimId }, failure);
+  return false;
+}
+
 function lockClaim(claimId: string) {
   return q().select().from(claims).where(eq(claims.id, claimId)).for("update");
 }
@@ -143,8 +158,14 @@ function lockClaim(claimId: string) {
  * then, checked under the lock: an operator may have unarchived it, or
  * evidence moved its date, since the cleanup listed it. A purge already begun
  * always finishes; an operator's deletion passes no date.
+ *
+ * Returns false when the deletion could not finish now (`finished`).
  */
-export async function purgeClaim(claimId: string, options: { dueBy?: Date } = {}) {
+export function purgeClaim(claimId: string, options: { dueBy?: Date } = {}): Promise<boolean> {
+  return finished(claimId, "purge_failed", () => purge(claimId, options));
+}
+
+async function purge(claimId: string, options: { dueBy?: Date }) {
   const claim = await atomic(async () => {
     const [locked] = await lockClaim(claimId);
     if (!locked) return null;
@@ -179,9 +200,10 @@ export async function purgeClaim(claimId: string, options: { dueBy?: Date } = {}
 /**
  * Deletes a delivered claim's PDF and local email copies; the content stays.
  * `dueBy` (the cleanup): only if the PDF is still due then, checked under the lock.
+ * Returns false when the deletion could not finish now (`finished`).
  */
-export async function removePdf(claimId: string, options: { dueBy?: Date } = {}) {
-  await atomic(async () => {
+export function removePdf(claimId: string, options: { dueBy?: Date } = {}): Promise<boolean> {
+  const remove = async () => {
     // The row lock keeps operator retries out until the PDF is gone.
     const [claim] = await lockClaim(claimId);
     if (!claim || !claim.pdfKey || claim.state === CLAIM_STATES.PURGING) return;
@@ -190,7 +212,8 @@ export async function removePdf(claimId: string, options: { dueBy?: Date } = {})
     removeKeys(claim.pdfKey);
     outbound.removeCopies(...(await financeEmails(claim.id)).map((email) => email.id));
     await q().update(claims).set({ pdfKey: "", pdfRemovedAt: new Date() }).where(eq(claims.id, claim.id));
-  });
+  };
+  return finished(claimId, "pdf_removal_failed", () => atomic(remove));
 }
 
 export type CleanupResult = {
@@ -200,13 +223,6 @@ export type CleanupResult = {
   unresolved_near_expiry: number;
   failures: number;
 };
-
-/** Whether `error` is a filesystem error (Python's OSError). */
-function isFileError(error: unknown): boolean {
-  return (
-    error instanceof Error && typeof (error as { code?: unknown }).code === "string" && "syscall" in error
-  );
-}
 
 /** Due deletions: counted, and with `execute` carried out. */
 export async function cleanup(options: { execute?: boolean } = {}): Promise<CleanupResult> {
@@ -253,32 +269,9 @@ export async function cleanup(options: { execute?: boolean } = {}): Promise<Clea
   await q()
     .delete(draftAdmissions)
     .where(lt(draftAdmissions.windowStart, addDays(now, -2)));
-  for (const claimId of pdfs) {
-    try {
-      await removePdf(claimId, { dueBy: now });
-    } catch (error) {
-      if (!(error instanceof ClaimBusy) && !isFileError(error)) throw error;
-      result.failures += 1;
-      logger.error({ reference: claimId }, "pdf_removal_failed");
-    }
-  }
-  for (const claimId of due) {
-    try {
-      await purgeClaim(claimId, { dueBy: now });
-    } catch (error) {
-      if (!(error instanceof ClaimBusy) && !isFileError(error)) throw error;
-      result.failures += 1;
-      logger.error({ reference: claimId }, "purge_failed");
-    }
-  }
-  for (const draftId of draftIds) {
-    try {
-      await expireDraft(draftId);
-    } catch (error) {
-      if (!isFileError(error)) throw error;
-      result.failures += 1;
-    }
-  }
+  for (const claimId of pdfs) if (!(await removePdf(claimId, { dueBy: now }))) result.failures += 1;
+  for (const claimId of due) if (!(await purgeClaim(claimId, { dueBy: now }))) result.failures += 1;
+  for (const draftId of draftIds) if (!(await expireDraft(draftId))) result.failures += 1;
   result.failures += await expireUnattached(now);
   await orphanCleanup();
   return result;

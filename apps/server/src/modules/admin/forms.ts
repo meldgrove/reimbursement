@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, type SQL } from "drizzle-orm";
 import { FORM_DESCRIPTION, FORM_TITLE } from "@reimbursement/shared/constants";
 import { dateFormat } from "@reimbursement/shared/dates";
 import { translate } from "@reimbursement/shared/i18n";
@@ -22,13 +22,13 @@ import {
   type TemplateField,
   type User,
 } from "../../db/schema";
-import { atomic, q } from "../../db/tx";
+import { q } from "../../db/tx";
 import type { AppEnv } from "../../http/env";
-import { AppError, forbidden, notFound, validationError } from "../../http/errors";
+import { AppError, notFound } from "../../http/errors";
 import { idParam, requireEditor, requireTemplateAdmin } from "../../http/middleware";
 import { applied, formatDateTime } from "../../i18n";
 import { isTemplateAdmin, managedForms } from "../../auth/roles";
-import { currentPrivacyNotice, fieldOptions, internalValueErrors, templateFieldsOf } from "../../models";
+import { currentPrivacyNotice, fieldOptions, internalValueErrors } from "../../models";
 import { loadSettings } from "../../services/app-settings";
 import * as publication from "../../services/publication";
 import * as emailConnection from "../../services/email-connection";
@@ -155,15 +155,6 @@ function templateQuery(c: Context<AppEnv>): number {
   return Number(value);
 }
 
-/** A form the person manages (404 for any other, like an unknown one). */
-async function managedForm(user: User, id: number, options: { forUpdate?: boolean } = {}) {
-  const condition = and(eq(forms.id, id), await managedForms(user));
-  const query = q().select().from(forms).where(condition);
-  const [form] = options.forUpdate ? await query.for("update") : await query;
-  if (!form) throw notFound("This form does not exist or you may not manage it.");
-  return form;
-}
-
 async function state(user: User, form: Form): Promise<FormSaved> {
   return {
     id: form.id,
@@ -239,71 +230,13 @@ router.get("/admin/forms/new", async (c) => {
 
 router.get("/admin/forms/:id", async (c) => {
   const user = await requireEditor(c);
-  const form = await managedForm(user, idParam(c));
+  const form = await publication.managedForm(user, idParam(c));
   return c.json(await editor(user, await templateOf(form.templateId), form));
 });
 
-/**
- * Saves a form's settings, with a publication change (`action`) or none.
- * Errors answer 422 with a message per setting (`values.<key>` for internal
- * values); the form keeps what it had. An existing form is read again under
- * a row lock, so the status and the start page follow what it has now: a
- * save that raced an archiving or a handover does not undo them.
- */
-async function saveForm(
-  user: User,
-  input: FormSaveInput,
-  target: { form: Form } | { templateId: number; creationKey: string | null },
-): Promise<FormSaved> {
-  return atomic(async () => {
-    // Start-page assignments (handovers and new start pages) run one at a time, so
-    // the start page read below stays the start page until this one commits.
-    if (input.primary === true)
-      await q().execute(sql`select pg_advisory_xact_lock(hashtext('reimbursements.primary-form'))`);
-    if ("form" in target && input.primary === true) {
-      // Every writer locks forms in id order (bulk deletion too), so a handover never
-      // holds its own form while it waits for the current start page.
-      const current = await q().select({ id: forms.id }).from(forms).where(eq(forms.primary, true));
-      const ids = [...new Set([target.form.id, ...current.map((row) => row.id)])];
-      await q()
-        .select({ id: forms.id })
-        .from(forms)
-        .where(inArray(forms.id, ids))
-        .orderBy(asc(forms.id))
-        .for("update");
-    }
-    const existing = "form" in target ? await managedForm(user, target.form.id, { forUpdate: true }) : null;
-    let status: FormStatus;
-    try {
-      status = publication.statusAfter(existing, typeof input.action === "string" ? input.action : "");
-    } catch (error) {
-      if (error instanceof publication.Refused) throw new AppError(400, "refused", error.message);
-      throw error;
-    }
-    const templateId = existing ? existing.templateId : (target as { templateId: number }).templateId;
-    const template = { fields: await templateFieldsOf(templateId) };
-    const validation = await publication.validateSettings(template, status, input, {
-      existing,
-      canChoosePrimary: await isTemplateAdmin(user),
-    });
-    if (!validation.ok) throw validationError(validation.errors, "Please correct the marked fields.");
-    const form = await publication.save(validation.settings, user, {
-      existing,
-      templateId,
-      creationKey: existing ? null : (target as { creationKey: string | null }).creationKey,
-    });
-    return state(user, form);
-  });
-}
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * The first save of a new form; a retry with the same creation key updates
- * the form it made. Saves with the same key wait for each other (an advisory
- * lock until the transaction ends), so a retry that overtakes its timed-out
- * first save finds that form instead of reporting its link as taken.
- */
+/** The first save of a new form; a retry with the same creation key updates the form it made. */
 router.post("/admin/forms", async (c) => {
   const user = await requireEditor(c);
   const input = (await body(c)) as FormSaveInput;
@@ -311,23 +244,18 @@ router.post("/admin/forms", async (c) => {
   const key = input.creationKey;
   if (key !== undefined && (typeof key !== "string" || !UUID.test(key)))
     throw new AppError(400, "bad_request", "Invalid request. Please reload the page.");
-  const creationKey = key ? key.toLowerCase() : null;
-  return atomic(async () => {
-    if (creationKey)
-      await q().execute(sql`select pg_advisory_xact_lock(hashtext(${`form-creation:${creationKey}`}))`);
-    const earlier = creationKey ? await publication.created(user, creationKey) : null;
-    if (earlier) return c.json(await saveForm(user, input, { form: earlier }));
-    await templateOf(templateId);
-    return c.json(await saveForm(user, input, { templateId, creationKey }), 201);
+  const { form, created } = await publication.saveForm(user, input, {
+    templateId,
+    creationKey: key ? key.toLowerCase() : null,
   });
+  return c.json(await state(user, form), created ? 201 : 200);
 });
 
 router.put("/admin/forms/:id", async (c) => {
   const user = await requireEditor(c);
   const id = idParam(c);
-  const input = (await body(c)) as FormSaveInput;
-  const form = await managedForm(user, id);
-  return c.json(await saveForm(user, input, { form }));
+  const { form } = await publication.saveForm(user, (await body(c)) as FormSaveInput, { id });
+  return c.json(await state(user, form));
 });
 
 /** Archives or unarchives the selected forms the person manages. */
@@ -336,44 +264,15 @@ router.post("/admin/forms/archive", async (c) => {
   const input = await body(c);
   const archived = input.archived !== false;
   const ids = idsOf(input.ids, /^[1-9][0-9]{0,15}$/).map(Number);
-  const selected = await q()
-    .select()
-    .from(forms)
-    .where(and(inArray(forms.id, ids), await managedForms(user)));
-  let changed = 0;
-  for (const form of selected) if (await publication.setArchived(form, archived)) changed += 1;
+  const changed = await publication.setArchived(user, ids, archived);
   return c.json({ changed, message: archivingMessage(changed, "form", archived) });
 });
-
-async function deleteForms(user: User, ids: number[]) {
-  const selected = await q()
-    .select()
-    .from(forms)
-    .where(and(inArray(forms.id, ids), await managedForms(user)))
-    .orderBy(asc(forms.id))
-    .for("update");
-  for (const form of selected)
-    if (!(await publication.mayDelete(user, form)))
-      throw forbidden("Only drafts and archived forms without claims can be deleted.");
-  if (selected.length > 0)
-    await q()
-      .delete(forms)
-      .where(
-        inArray(
-          forms.id,
-          selected.map((form) => form.id),
-        ),
-      );
-  return selected.length;
-}
 
 /** Deletes a draft or an archived form without claims or participant drafts (template admins). */
 router.delete("/admin/forms/:id", async (c) => {
   const user = await requireEditor(c);
-  const form = await managedForm(user, idParam(c));
-  if (!(await publication.mayDelete(user, form)))
-    throw forbidden("Only drafts and archived forms without claims can be deleted.");
-  await atomic(() => deleteForms(user, [form.id]));
+  const { id } = await publication.managedForm(user, idParam(c));
+  await publication.deleteForms(user, [id]);
   return c.json({ ok: true });
 });
 
@@ -381,7 +280,7 @@ router.delete("/admin/forms/:id", async (c) => {
 router.post("/admin/forms/delete", async (c) => {
   const user = await requireTemplateAdmin(c);
   const ids = idsOf((await body(c)).ids, /^[1-9][0-9]{0,15}$/).map(Number);
-  const deleted = await atomic(() => deleteForms(user, ids));
+  const deleted = await publication.deleteForms(user, ids);
   return c.json({
     deleted,
     message: deleted === 1 ? "1 form was deleted." : `${deleted} forms were deleted.`,

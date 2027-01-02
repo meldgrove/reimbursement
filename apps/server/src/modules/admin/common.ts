@@ -1,9 +1,11 @@
 import type { Context } from "hono";
-import type { User } from "../../db/schema";
+import { and, eq, ilike, or, type SQL } from "drizzle-orm";
+import { claims, type User } from "../../db/schema";
 import { config } from "../../config";
 import type { AppEnv } from "../../http/env";
 import { badRequest } from "../../http/errors";
 import { BodyTooLarge, isBodyTooLarge } from "../../http/middleware";
+import { byId } from "../../services/claim-status";
 
 /** Who an audited action is logged for: the person's email, or their username. */
 export function actor(user: Pick<User, "email" | "username">): string {
@@ -62,4 +64,26 @@ export function archivingMessage(changed: number, noun: string, archived: boolea
 /** Text search of a list: `%term%` for ILIKE, with the wildcards of the term escaped. */
 export function contains(term: string): string {
   return `%${term.replace(/[\\%_]/g, (match) => `\\${match}`)}%`;
+}
+
+/** Every word of a search must match (Django admin search); undefined without a word. */
+export function words(term: string, match: (word: string) => SQL): SQL | undefined {
+  return and(...term.split(/\s+/).filter(Boolean).map(match));
+}
+
+/**
+ * The claims a search finds, in the claims list and in the search of the
+ * frame alike: a full ID, or every word in the name, email or exact reference.
+ */
+export function claimSearch(term: string): SQL | undefined {
+  return (
+    byId(term.trim()) ??
+    words(term, (word) =>
+      or(
+        ilike(claims.fullName, contains(word)),
+        ilike(claims.email, contains(word)),
+        eq(claims.bookkeepingReference, word),
+      )!,
+    )
+  );
 }
