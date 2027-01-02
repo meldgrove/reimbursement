@@ -1,23 +1,7 @@
 import { createRoute, redirect } from "@tanstack/react-router";
+import { staffPage } from "@/routes/staff";
 import { adminRoute, requireSuperadmin, requireTemplateAdmin } from "@/routes/admin";
-import { SettingsPage } from "./settings-page";
-import { ClaimsPage } from "./claims/claims-page";
-import { ClaimPage } from "./claims/claim-page";
-import { RetryPage } from "./claims/retry-page";
-import { DeleteClaimsPage } from "./claims/delete-page";
-import { FormsPage } from "./forms/forms-page";
-import { FormPage } from "./forms/form-page";
 import { editorKey } from "./forms/editor-key";
-import { TemplatesPage } from "./templates/templates-page";
-import { TemplatePage } from "./templates/template-page";
-import { PrivacyNoticePage } from "./privacy/privacy-notice-page";
-import { NewPrivacyNoticePage } from "./privacy/new-privacy-notice-page";
-import { PrivacyNoticeVersionPage } from "./privacy/privacy-notice-version-page";
-import { GeneralPage } from "./settings/general-page";
-import { AppearancePage } from "./settings/appearance-page";
-import { EmailPage } from "./settings/email-page";
-import { UpdatesPage } from "./settings/updates-page";
-import { SearchPage } from "./search-page";
 import type { ClaimsSearch, FormsSearch } from "./api";
 
 /**
@@ -60,7 +44,7 @@ export const claimsRoute = createRoute({
     day: digits(search.day),
     page: page(search.page),
   }),
-  component: ClaimsPage,
+  component: staffPage("ClaimsPage"),
 });
 
 export const deleteClaimsRoute = createRoute({
@@ -68,20 +52,20 @@ export const deleteClaimsRoute = createRoute({
   path: "/admin/claims/delete",
   validateSearch: (search: Record<string, unknown>): { ids?: string } => ({ ids: text(search.ids) }),
   beforeLoad: requireTemplateAdmin,
-  component: DeleteClaimsPage,
+  component: staffPage("DeleteClaimsPage"),
 });
 
 export const claimRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/claims/$claimId",
-  component: ClaimPage,
+  component: staffPage("ClaimPage"),
 });
 
 export const retryRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/claims/$claimId/retry",
   beforeLoad: requireTemplateAdmin,
-  component: RetryPage,
+  component: staffPage("RetryPage"),
 });
 
 export const formsRoute = createRoute({
@@ -94,7 +78,7 @@ export const formsRoute = createRoute({
     q: text(search.q),
     page: page(search.page),
   }),
-  component: FormsPage,
+  component: staffPage("FormsPage"),
 });
 
 /**
@@ -109,7 +93,7 @@ export const formRoute = createRoute({
     template: digits(search.template) ? Number(digits(search.template)) : undefined,
   }),
   remountDeps: ({ params, search }) => editorKey(params.formId, search.template),
-  component: FormPage,
+  component: staffPage("FormPage"),
 });
 
 export const templatesRoute = createRoute({
@@ -117,83 +101,83 @@ export const templatesRoute = createRoute({
   path: "/admin/templates",
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: text(search.q) }),
   beforeLoad: requireTemplateAdmin,
-  component: TemplatesPage,
+  component: staffPage("TemplatesPage"),
 });
 
 export const newTemplateRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/templates/new",
   beforeLoad: requireTemplateAdmin,
-  component: TemplatePage,
+  component: staffPage("TemplatePage"),
 });
 
 /** A template; form editors may open it read-only (links from 0.4 and from their forms), as in Django. */
 export const templateRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/templates/$templateId",
-  component: TemplatePage,
+  component: staffPage("TemplatePage"),
 });
 
 export const privacyNoticeRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/privacy-notice",
   beforeLoad: requireTemplateAdmin,
-  component: PrivacyNoticePage,
+  component: staffPage("PrivacyNoticePage"),
 });
 
 export const newPrivacyNoticeRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/privacy-notice/new",
   beforeLoad: requireTemplateAdmin,
-  component: NewPrivacyNoticePage,
+  component: staffPage("NewPrivacyNoticePage"),
 });
 
 export const privacyNoticeVersionRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/privacy-notice/$noticeId",
   beforeLoad: requireTemplateAdmin,
-  component: PrivacyNoticeVersionPage,
+  component: staffPage("PrivacyNoticeVersionPage"),
 });
 
 export const generalRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/general",
   beforeLoad: requireTemplateAdmin,
-  component: GeneralPage,
+  component: staffPage("GeneralPage"),
 });
 
 export const emailRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/email",
   beforeLoad: requireSuperadmin,
-  component: EmailPage,
+  component: staffPage("EmailPage"),
 });
 
 export const appearanceRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/appearance",
   beforeLoad: requireTemplateAdmin,
-  component: AppearancePage,
+  component: staffPage("AppearancePage"),
 });
 
 export const updatesRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/updates",
   beforeLoad: requireSuperadmin,
-  component: UpdatesPage,
+  component: staffPage("UpdatesPage"),
 });
 
 export const settingsRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/settings",
-  component: SettingsPage,
+  component: staffPage("SettingsPage"),
 });
 
 export const searchRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: "/admin/search",
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: text(search.q) }),
-  component: SearchPage,
+  component: staffPage("SearchPage"),
 });
 
 export const adminRoutes = [

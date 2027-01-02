@@ -10,6 +10,7 @@
  */
 import { eq } from "drizzle-orm";
 import { config } from "../config";
+import { announceChange } from "../db/notifications";
 import { claims, uploads, type Claim, type Job } from "../db/schema";
 import { atomic, q } from "../db/tx";
 import { temporaryWorkspace } from "./capacity";
@@ -164,6 +165,7 @@ class Render implements JobKind {
       .update(claims)
       .set({ state: CLAIM_STATES.FAILED, errorCode: code })
       .where(eq(claims.id, job.claimId!));
+    announceChange("claim", job.claimId!);
   }
 
   async interrupted(job: Job) {

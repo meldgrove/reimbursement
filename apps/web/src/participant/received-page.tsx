@@ -8,15 +8,16 @@ import type { ReceivedAnswer } from "@reimbursement/shared/api/public";
 import { useT } from "@/i18n";
 import { usePageTitle, useSupportEmail } from "@/routes/participant";
 import { ClosedPage } from "./closed-page";
+import { WAIT_FOR_STATUS } from "./form-api";
 import { Steps } from "./parts";
 import { receivedRoute } from "./routes";
 
 type Loaded = { found: true; claim: ReceivedAnswer } | { found: false };
 
-async function loadReceived(claimId: string, signal?: AbortSignal): Promise<Loaded> {
+async function loadReceived(claimId: string, signal?: AbortSignal, wait = false): Promise<Loaded> {
   const response = await fetch(`/api/v1/public/received/${encodeURIComponent(claimId)}`, {
     credentials: "same-origin",
-    headers: { accept: "application/json" },
+    headers: { accept: "application/json", ...(wait ? WAIT_FOR_STATUS : {}) },
     signal,
   });
   if (response.status === 404) return { found: false };
@@ -27,7 +28,8 @@ async function loadReceived(claimId: string, signal?: AbortSignal): Promise<Load
 /**
  * The confirmation after submitting (portal/templates/portal/received.html and
  * received.js): the reference, and the claim's outcome (processing, problem
- * or delivered), checked again with growing pauses until it is final.
+ * or delivered). The server answers the check when it is final; otherwise the
+ * page checks again with growing pauses.
  */
 export function ReceivedPage() {
   const { claimId } = receivedRoute.useParams();
@@ -79,15 +81,18 @@ function Received({ claimId, initial }: { claimId: string; initial: ReceivedAnsw
     async function refresh() {
       const current = (controller = new AbortController());
       const deadline = setTimeout(() => current.abort(), 15_000);
+      let asked = performance.now();
       let final = false;
       try {
-        const result = await loadReceived(claimId, current.signal);
+        const result = await loadReceived(claimId, current.signal, true);
         if (!result.found) throw new Error("status_unavailable");
         setStatus(messages[result.claim.state] ?? text.processing);
         final = result.claim.final;
       } catch {
         if (stopped) return;
         setStatus(text.unavailable);
+        // After a failure, the whole pause.
+        asked = performance.now();
       } finally {
         clearTimeout(deadline);
       }
@@ -95,12 +100,14 @@ function Received({ claimId, initial }: { claimId: string; initial: ReceivedAnsw
       polls.current += 1;
       if (polls.current < 120) {
         const delay = document.hidden ? 30_000 : Math.min(30_000, 5000 * 1.1 ** polls.current);
-        timer = setTimeout(refresh, delay + Math.random() * 1000);
+        // The time the server kept the request counts as part of the pause.
+        const passed = performance.now() - asked;
+        timer = setTimeout(refresh, Math.max(0, delay + Math.random() * 1000 - passed));
       } else {
         setStatus((current) => `${current} ${text.reload}`);
       }
     }
-    timer = setTimeout(refresh, 3000);
+    timer = setTimeout(refresh, 0);
     return () => {
       stopped = true;
       clearTimeout(timer);

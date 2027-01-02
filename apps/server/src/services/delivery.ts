@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { and, asc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { config } from "../config";
+import { announceChange } from "../db/notifications";
 import {
   claims,
   deliveries,
@@ -99,6 +100,7 @@ export async function refresh(delivery: Pick<Delivery, "id" | "claimId" | "deliv
       deliveredAt,
     })
     .where(eq(deliveries.id, delivery.id));
+  announceChange("claim", delivery.claimId);
   // Callers keep using their row: give it the new values too.
   Object.assign(delivery, { deliveredAt });
 }

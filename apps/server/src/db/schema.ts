@@ -542,6 +542,8 @@ export const claims = pgTable(
     index("portal_claim_state_102b7533").using("btree", table.state),
     index("portal_claim_state_102b7533_like").using("btree", table.state.op("varchar_pattern_ops")),
     index("portal_claim_supersedes_id_fbc751d8").using("btree", table.supersedesId),
+    // The claims list's order (read backwards) and its dates.
+    index("portal_claim_submitted_at_idx").using("btree", table.submittedAt, table.id),
     check("portal_claim_pdf_page_count_check", sql`${table.pdfPageCount} >= 0`),
     check("portal_claim_pdf_size_check", sql`${table.pdfSize} >= 0`),
     foreignKey({
@@ -652,6 +654,10 @@ export const uploads = pgTable(
   (table) => [
     index("portal_upload_claim_id_d9b688d4").using("btree", table.claimId),
     index("portal_upload_draft_id_062d69ed").using("btree", table.draftId),
+    // The few uploads that still reserve storage (services/capacity.ts sums them for every upload).
+    index("portal_upload_reserved_idx")
+      .using("btree", table.reservedBytes)
+      .where(sql`${table.reservedBytes} > 0`),
     check("portal_upload_normalized_size_check", sql`${table.normalizedSize} >= 0`),
     check("portal_upload_pages_check", sql`${table.pages} >= 0`),
     check("portal_upload_position_check", sql`${table.position} >= 0`),

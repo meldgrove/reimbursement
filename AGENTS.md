@@ -19,7 +19,8 @@ Versions up to 0.4 were a Django app.
 - Every email goes through `services/outbound.ts`; claim status has one rule in
   `services/claim-status.ts`; retries, deletions and archiving go through
   `services/operations.ts`. Transactions go through `db/tx.ts` (`atomic`, `q()`,
-  `onCommit`).
+  `onCommit`). A change that the worker or a waiting page should see at once is announced
+  through `db/notifications.ts`; nothing may rely on the announcement arriving.
 - The database keeps the table, column, constraint and index names of the Django
   version (`db/schema.ts`); `db/django.ts` takes over a 0.3/0.4 database in place. Add
   columns to existing tables with a database default, so 0.4 still runs after a
@@ -33,6 +34,8 @@ Versions up to 0.4 were a Django app.
   `packages/shared/src/i18n/de.ts`, through `t()`; the admin area is English only.
 - The image must keep starting with the Compose files of earlier versions
   (`docker-django-compat.sh` answers their `python` commands); `tests/upgrade/` checks it.
+- Participants never load the staff's pages: routes name them with `staffPage()`
+  (`apps/web/src/routes/staff.ts`) and nothing else imports them.
 - The web app shows the admin pages in the app frame of `@meldgrove/ui`; the update
   button and the Updates card come from the package too, and so do the server's update
   routes (`@meldgrove/ui/updates/server`). The server build bundles it from the root

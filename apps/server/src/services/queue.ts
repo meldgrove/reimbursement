@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { and, count, eq, inArray, or } from "drizzle-orm";
+import { announceJob } from "../db/notifications";
 import { deliveries, jobs } from "../db/schema";
 import { q } from "../db/tx";
 
@@ -39,6 +40,7 @@ export async function enqueue(
     .insert(jobs)
     .values({ key, kind, [targetColumn]: target.id } as typeof jobs.$inferInsert)
     .onConflictDoNothing({ target: jobs.key });
+  announceJob();
   const [job] = await q().select().from(jobs).where(eq(jobs.key, key));
   return job!;
 }

@@ -28,9 +28,10 @@ import type {
 } from "@reimbursement/shared/api/public";
 import { manages } from "../auth/roles";
 import { config } from "../config";
-import { claims, drafts, forms } from "../db/schema";
+import { claims, deliveries, drafts, forms } from "../db/schema";
 import { q } from "../db/tx";
 import type { AppEnv } from "../http/env";
+import { hold } from "../http/hold";
 import { BodyTooLarge, isBodyTooLarge } from "../http/middleware";
 import { applied, formatDateTime, formatInstantDate, language, t, zoneName } from "../i18n";
 import * as intake from "../intake";
@@ -39,7 +40,7 @@ import { currentPrivacyNotice, displayDescription, displayTitle, isOpen, loadFor
 import { RequestParticipant } from "../participants";
 import * as claimStatus from "../services/claim-status";
 import * as confirmations from "../services/confirmations";
-import { review } from "../services/claim-validation";
+import { normalizeUuid, review } from "../services/claim-validation";
 import { REVIEW, gate, openDraft } from "../services/drafts";
 import { storageRoot } from "../services/storage";
 import { submitClaim } from "../services/submissions";
@@ -52,7 +53,7 @@ const router = new Hono<AppEnv>();
 /** An IntakeError as the participant API answers it. */
 function intakeResponse(c: Context<AppEnv>, error: IntakeError) {
   return c.json(
-    { error: { code: "intake_error", message: error.message, fields: error.errors } },
+    { error: { code: error.code, message: error.message, fields: error.errors } },
     error.status as 400,
   );
 }
@@ -110,6 +111,15 @@ function handle(fn: (c: Context<AppEnv>) => Promise<Response>) {
 /** A route parameter (every route here names its own). */
 function param(c: Context<AppEnv>, name: string): string {
   return c.req.param(name) ?? "";
+}
+
+/** An upload's ID as the database writes it; any other text stays and is refused where it is read. */
+function canonical(id: string): string {
+  try {
+    return normalizeUuid(id);
+  } catch {
+    return id;
+  }
 }
 
 /** The form script sends the draft token with every request about an upload. */
@@ -333,11 +343,13 @@ router.post(
 router.get(
   "/public/forms/:slug/uploads/:uploadId",
   handle(async (c) => {
-    const upload = await uploads.owned(
-      new RequestParticipant(c),
-      param(c, "slug"),
-      param(c, "uploadId"),
-      draftToken(c),
+    const id = param(c, "uploadId");
+    const upload = await hold(
+      c,
+      { kind: "upload", id: canonical(id) },
+      () => uploads.owned(new RequestParticipant(c), param(c, "slug"), id, draftToken(c)),
+      // A check that failed for now says so at once; it runs again.
+      (current) => current.state !== "pending" || current.errorCode !== "",
     );
     return c.json(uploads.status(upload));
   }),
@@ -389,21 +401,32 @@ router.get("/public/received/:claimId", async (c) => {
   const notFound = () =>
     c.json({ error: { code: "not_found", message: t("The claim was not found.") } }, 404);
   if (!UUID.test(claimId)) return notFound();
-  const binding = await new RequestParticipant(c).binding();
-  if (binding === null) return notFound();
-  const [row] = await q()
-    .select({ claim: claims, form: forms })
-    .from(claims)
-    .innerJoin(drafts, eq(drafts.claimId, claims.id))
-    .innerJoin(forms, eq(forms.id, claims.formId))
-    .where(and(eq(claims.id, claimId), eq(drafts.sessionHash, binding)));
-  if (!row) return notFound();
-  const current = await claimStatus.of(row.claim);
+  const found = await hold(
+    c,
+    { kind: "claim", id: claimId },
+    async () => {
+      const binding = await new RequestParticipant(c).binding();
+      if (binding === null) return null;
+      const [row] = await q()
+        .select({ claim: claims, form: forms, delivery: deliveries, status: claimStatus.STATUS })
+        .from(claims)
+        .innerJoin(drafts, eq(drafts.claimId, claims.id))
+        .innerJoin(forms, eq(forms.id, claims.formId))
+        .leftJoin(deliveries, eq(deliveries.claimId, claims.id))
+        .where(and(eq(claims.id, claimId), eq(drafts.sessionHash, binding)));
+      if (!row) return null;
+      const { claim, form, delivery, status } = row;
+      return { claim, form, current: await claimStatus.of({ ...claim, delivery, status }) };
+    },
+    (value) => value === null || value.current.final,
+  );
+  if (!found) return notFound();
+  const { current } = found;
   const body: ReceivedAnswer = {
-    reference: row.claim.bookkeepingReference || row.claim.id,
+    reference: found.claim.bookkeepingReference || found.claim.id,
     state: current.outcome,
     final: current.final,
-    form: { name: row.form.name, supportEmail: row.form.supportEmail },
+    form: { name: found.form.name, supportEmail: found.form.supportEmail },
   };
   return c.json(body);
 });

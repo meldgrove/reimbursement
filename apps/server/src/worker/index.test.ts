@@ -21,3 +21,20 @@ it("starts no job after a stop that arrived during maintenance", async () => {
   await runJobs({}, () => stopping);
   expect(runOne).not.toHaveBeenCalled();
 });
+
+it("looks for the next job as soon as one is queued", async () => {
+  const { runJobs } = await import("./index");
+  const { Wake } = await import("../db/notifications");
+  const wake = new Wake();
+  let rounds = 0;
+  runOne.mockImplementation(async () => {
+    rounds += 1;
+    // Queued while this round looks for a job and finds none: the wait after it ends at once.
+    wake.raise();
+    return false;
+  });
+  const wait = vi.spyOn(globalThis, "setTimeout");
+  await runJobs({}, () => rounds >= 20, wake);
+  expect(rounds).toBe(20);
+  expect(wait).not.toHaveBeenCalled();
+});

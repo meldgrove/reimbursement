@@ -16,11 +16,10 @@ function raised(source: string): string[] {
 
 describe("validation failure codes", () => {
   it("lists every code the validation raises", () => {
-    const convert = readFileSync(path.join(here, "convert.ts"), "utf8");
-    const validation = convert.slice(0, convert.indexOf("export async function receiptImages"));
     const codes = new Set([
-      ...raised(validation),
-      ...raised(readFileSync(path.join(here, "file-worker.ts"), "utf8")),
+      ...["validate.ts", "image-check.ts", "pdf-check.ts", "file-worker.ts"].flatMap((name) =>
+        raised(readFileSync(path.join(here, name), "utf8")),
+      ),
       ...raised(readFileSync(path.join(here, "../services/documents.ts"), "utf8")),
     ]);
     expect(codes.size).toBeGreaterThan(10);

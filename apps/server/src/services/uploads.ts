@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { createReadStream, statSync } from "node:fs";
 import path from "node:path";
 import { and, count, eq, exists, inArray, isNotNull, isNull, lt, or, sum, type SQL } from "drizzle-orm";
+import { announceChange } from "../db/notifications";
 import {
   drafts,
   forms as formsTable,
@@ -148,7 +149,7 @@ export async function accept(
       } catch (error) {
         if (!(error instanceof CapacityError)) throw error;
         throw new IntakeError(intake.message(error.code, intake.message("upload_capacity"))!, {
-          status: CAPACITY_TOO_MANY.has(error.code) ? 429 : 503,
+          ...(CAPACITY_TOO_MANY.has(error.code) ? { status: 429 } : { status: 503, code: "capacity" }),
         });
       }
       const uploadId = randomUUID();
@@ -367,17 +368,20 @@ export async function markReady(uploadId: string, output: NormalizedUpload): Pro
     })
     .where(eq(uploads.id, uploadId));
   await releaseUpload(uploadId);
+  announceChange("upload", uploadId);
   return true;
 }
 
 /** Validation will run again; the pending output reservation stays admitted. */
 export async function markRetrying(uploadId: string, errorCode: string) {
   await q().update(uploads).set({ state: "pending", errorCode }).where(eq(uploads.id, uploadId));
+  announceChange("upload", uploadId);
 }
 
 export async function markFailed(uploadId: string, errorCode: string) {
   await q().update(uploads).set({ state: "failed", errorCode }).where(eq(uploads.id, uploadId));
   await releaseUpload(uploadId);
+  announceChange("upload", uploadId);
 }
 
 /** Delete an expired, unsubmitted draft and its files unless an upload is busy. */

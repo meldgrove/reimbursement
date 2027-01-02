@@ -11,7 +11,7 @@
  * Archiving is not a status: an archived claim keeps it, but the claims list
  * shows the claim only under the Status filter's own Archived option (`listed`).
  */
-import { and, asc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { claims, deliveries, type Claim, type Delivery } from "../db/schema";
 import { q } from "../db/tx";
 import { ACCEPTED, DELIVERED, FAILED, PAUSED, PENDING, SENDING, UNKNOWN } from "./transport";
@@ -122,7 +122,19 @@ export async function annotate(where?: SQL): Promise<AnnotatedClaim[]> {
 export function listed(option?: string | null): SQL {
   if (option === ARCHIVED) return isNotNull(claims.archivedAt);
   const visible = isNull(claims.archivedAt);
-  return option && option in LABELS ? and(visible, sql`${STATUS} = ${option}`)! : visible;
+  return option && option in LABELS ? and(visible, hasStatus(option))! : visible;
+}
+
+/**
+ * `STATUS = option`, written as conditions on the two states. PostgreSQL knows
+ * how common those values are but not those of an expression, for which it
+ * reads and sorts every claim. Claims and deliveries share no state's name.
+ */
+function hasStatus(option: string): SQL {
+  if (option in DELIVERY_LABELS)
+    return and(ne(claims.state, CLAIM_STATES.PURGING), eq(deliveries.state, option))!;
+  const inState = eq(claims.state, option);
+  return option === CLAIM_STATES.PURGING ? inState : and(inState, isNull(deliveries.id))!;
 }
 
 /** A claim's status: what operators and its participant see. */

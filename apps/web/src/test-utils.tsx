@@ -5,6 +5,8 @@ import { vi } from "vitest";
 import type { Meta, MeUser } from "@reimbursement/shared/api/meta";
 import { APP_NAME } from "@reimbursement/shared/constants";
 import { createAppRouter } from "@/router";
+// Loaded with the tests, so that no test waits for the staff pages to compile.
+import "@/routes/staff-pages";
 
 /** A meta answer (GET /api/v1/meta) with the defaults of a new installation. */
 export function testMeta(overrides: Partial<Meta> = {}): Meta {
@@ -53,7 +55,7 @@ type Answer = { status?: number; body: unknown };
  * Answers the app's API calls in tests: `routes` maps "GET /api/v1/meta" (or
  * a path without method) to an answer or a function of the request.
  */
-export function mockApi(routes: Record<string, Answer | ((request: Request) => Answer)>) {
+export function mockApi(routes: Record<string, Answer | ((request: Request) => Answer | Promise<Answer>)>) {
   const calls: Request[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(
@@ -67,7 +69,7 @@ export function mockApi(routes: Record<string, Answer | ((request: Request) => A
       return new Response(JSON.stringify({ error: { code: "not_found", message: "Not found" } }), {
         status: 404,
       });
-    const { status = 200, body } = typeof answer === "function" ? answer(request) : answer;
+    const { status = 200, body } = typeof answer === "function" ? await answer(request) : answer;
     return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   });
   vi.stubGlobal("fetch", fetchMock);

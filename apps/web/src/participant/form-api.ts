@@ -23,6 +23,8 @@ export class FormRequestError extends Error {
     readonly status?: number,
     readonly fields?: FieldErrors,
     readonly retryable = false,
+    /** The server took nothing: it may have room once the files it is checking are done. */
+    readonly noRoom = false,
   ) {
     super(message);
     this.name = "FormRequestError";
@@ -31,11 +33,25 @@ export class FormRequestError extends Error {
 
 type Context = { config: Pick<ClientConfig, "text">; token: string };
 
+/**
+ * Asks the server to keep a status request until the status is final, at most
+ * ten seconds (well within the request's deadline). One that answers sooner
+ * without it is asked again after the usual pause.
+ */
+export const WAIT_FOR_STATUS = { prefer: "wait=10" };
+
+/**
+ * Status requests that may wait at the server at the same time: over HTTP/1.1
+ * a browser has six connections, which uploads and the live validation need too.
+ */
+const MAX_WAITING = 3;
+let waiting = 0;
+
 /** A JSON request of the form page. */
 export async function formRequest<T>(
   context: Context,
   url: string,
-  options: { method?: string; body?: unknown } = {},
+  options: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<T> {
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 15_000);
@@ -49,6 +65,7 @@ export async function formRequest<T>(
       headers: {
         accept: "application/json",
         "x-draft-token": context.token,
+        ...options.headers,
         ...(options.body === undefined ? {} : { "content-type": "application/json" }),
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -97,7 +114,24 @@ export type UploadUpdate = Partial<FileState> & { state?: string };
 const uploadsUrl = (slug: string) => `/api/v1/public/forms/${encodeURIComponent(slug)}/uploads`;
 export const uploadUrl = (slug: string, id: string) => `${uploadsUrl(slug)}/${encodeURIComponent(id)}`;
 
-/** Waits for the check of an upload, with growing pauses; after about five minutes it stays pending. */
+/** The upload's status, once its check is done if the server and the browser have a connection to spare. */
+async function uploadStatus(context: Context & { slug: string }, id: string): Promise<UploadStatus> {
+  const wait = waiting < MAX_WAITING;
+  if (wait) waiting += 1;
+  try {
+    return await formRequest<UploadStatus>(context, uploadUrl(context.slug, id), {
+      headers: wait ? WAIT_FOR_STATUS : {},
+    });
+  } finally {
+    if (wait) waiting -= 1;
+  }
+}
+
+/**
+ * Waits for the check of an upload: the server answers when it is done, and
+ * otherwise the page asks again with growing pauses. After about five minutes
+ * the upload stays pending.
+ */
 export async function pollUpload(
   context: Context & { slug: string },
   result: { id: string; name?: string; size?: number },
@@ -107,17 +141,21 @@ export async function pollUpload(
   onUpdate?.({ ...result, state: "pending", message: say(context.config, "file_pending") });
   for (let attempt = 0; attempt < 36; attempt += 1) {
     let status: Partial<UploadStatus> & { state: string; message: string };
+    let asked = performance.now();
     try {
-      status = await formRequest<UploadStatus>(context, uploadUrl(context.slug, result.id));
+      status = await uploadStatus(context, result.id);
     } catch (error) {
       if (!(error instanceof FormRequestError) || !error.retryable) throw error;
       status = { state: "pending", message: say(context.config, "connection_slow") };
+      // After a failure, the whole pause.
+      asked = performance.now();
     }
     onUpdate?.(status);
     if (status.state === "ready") return { ...result, ...status } as FileState;
     if (status.state === "failed") throw new FormRequestError(status.message);
     const delay = Math.min(10_000, 2000 * 1.4 ** attempt);
-    await sleep(delay + Math.random() * delay * 0.2);
+    // The time the server kept the request counts as part of the pause.
+    await sleep(Math.max(0, delay + Math.random() * delay * 0.2 - (performance.now() - asked)));
   }
   const delayed = { ...result, state: "pending", message: say(context.config, "check_slow") } as FileState;
   onUpdate?.(delayed);
@@ -154,7 +192,7 @@ export async function uploadFile(
         });
     });
     xhr.onload = () => {
-      let value: { id: string; name: string; size: number; error?: { message?: string } };
+      let value: { id: string; name: string; size: number; error?: { code?: string; message?: string } };
       try {
         value = JSON.parse(xhr.responseText);
       } catch {
@@ -164,7 +202,13 @@ export async function uploadFile(
       if (xhr.status >= 200 && xhr.status < 300) resolve(value);
       else
         reject(
-          new FormRequestError(value.error?.message || say(context.config, "upload_failed"), xhr.status),
+          new FormRequestError(
+            value.error?.message || say(context.config, "upload_failed"),
+            xhr.status,
+            undefined,
+            false,
+            value.error?.code === "capacity",
+          ),
         );
     };
     xhr.onerror = xhr.ontimeout = () =>

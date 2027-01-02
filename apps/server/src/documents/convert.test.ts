@@ -25,7 +25,10 @@ import {
 } from "pdf-lib";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildPdf, checkPdfObjects, DocumentError, limits, receiptImages, validateFile } from "./convert";
+import { MAX_RECEIPT_DIMENSION } from "../constants";
+import { buildPdf, receiptImages } from "./convert";
+import { DocumentError, limits } from "./limits";
+import { checkPdfObjects } from "./pdf-check";
 import { PdfiumDocument } from "./pdfium";
 import {
   addJavaScript,
@@ -40,6 +43,7 @@ import {
   seededBytes,
   writeManifest,
 } from "./test-files";
+import { validateFile } from "./validate";
 
 let directory: string;
 const original = { ...limits };
@@ -98,6 +102,40 @@ describe("validate", () => {
     expect([metadata.width, metadata.height]).toEqual([180, 320]);
     expect(metadata.exif).toBeUndefined();
     expect(readFileSync(result.normalized).includes("Synthetic private camera metadata")).toBe(false);
+  });
+
+  // Smaller files may hit the size limit otherwise, and accepted receipts must stay accepted.
+  it.each([
+    ["turned", { orientation: 6 }],
+    ["upright", { orientation: 1 }],
+    ["16-bit", { orientation: 1, deep: true }],
+  ])("shrinks a large %s picture exactly as in one conversion from the file", async (_name, picture) => {
+    const width = MAX_RECEIPT_DIMENSION + 400;
+    const pixels = Buffer.alloc(width * 300 * 3);
+    for (let index = 0; index < pixels.length; index += 1) pixels[index] = (index * 7919) % 251;
+    const image = sharp(pixels, { raw: { width, height: 300, channels: 3 } });
+    const source = file(
+      "large",
+      await (
+        "deep" in picture
+          ? image.toColourspace("rgb16").png()
+          : image.withMetadata({ orientation: picture.orientation }).jpeg()
+      ).toBuffer(),
+    );
+    const result = await validateFile(source, directory, "receipt");
+    const expected = await sharp(source)
+      .autoOrient()
+      .flatten({ background: "#ffffff" })
+      .toColourspace("srgb")
+      .removeAlpha()
+      .resize(MAX_RECEIPT_DIMENSION, MAX_RECEIPT_DIMENSION, {
+        fit: "inside",
+        withoutEnlargement: true,
+        kernel: "lanczos3",
+      })
+      .jpeg({ quality: 94, optimiseCoding: true })
+      .toBuffer();
+    expect(readFileSync(result.normalized).equals(expected)).toBe(true);
   });
 
   it("refuses a blank signature and documents that are not what they claim", async () => {

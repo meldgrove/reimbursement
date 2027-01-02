@@ -230,6 +230,64 @@ describe("participant pages", () => {
   });
 
   // Review I5: a status request that timed out does not fail the polls after it.
+  it("sends the next receipt during the check of the last, and again when the server had no room", async () => {
+    const posts: string[] = [];
+    let finishFirst = () => undefined as void;
+    const firstChecked = new Promise<void>((resolve) => (finishFirst = resolve));
+    class Upload {
+      upload = { addEventListener: () => undefined };
+      status = 0;
+      responseText = "";
+      onload: () => void = () => undefined;
+      open() {}
+      setRequestHeader() {}
+      send(data: FormData) {
+        const { name } = data.get("file") as File;
+        posts.push(name);
+        const full = name === "b.png" && posts.length === 2;
+        this.status = full ? 503 : 202;
+        this.responseText = JSON.stringify(
+          full ? { error: { code: "capacity", message: "Kein Platz" } } : { id: name, name, size: 1 },
+        );
+        setTimeout(() => this.onload());
+      }
+    }
+    vi.stubGlobal("XMLHttpRequest", Upload);
+    mockApi({
+      ...meta,
+      "GET /api/v1/public/forms/demo": { body: formPage() },
+      "GET /api/v1/public/forms/demo/uploads/a.png": async () => {
+        await firstChecked;
+        return { body: { state: "ready", message: "Geprüft", pages: 1 } };
+      },
+      "GET /api/v1/public/forms/demo/uploads/b.png": {
+        body: { state: "ready", message: "Geprüft", pages: 1 },
+      },
+    });
+    renderApp("/f/demo/");
+    await screen.findByText("Demo-Veranstaltung");
+    fireEvent.click(document.getElementById("add-expense")!);
+    const input = await waitFor(() => {
+      const found = document.querySelector<HTMLInputElement>(".expense-card input[type=file]");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const files = ["a.png", "b.png"].map((name) => new File(["x"], name, { type: "image/png" }));
+    fireEvent.change(input, { target: { files } });
+    await waitFor(() => expect(posts).toEqual(["a.png", "b.png"]));
+    // Refused, it waits for the first file's check.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(posts).toHaveLength(2);
+    finishFirst();
+    await waitFor(() => expect(posts).toEqual(["a.png", "b.png", "b.png"]));
+    await waitFor(() =>
+      expect([...document.querySelectorAll(".file-status")].map((status) => status.textContent)).toEqual([
+        "Geprüft",
+        "Geprüft",
+      ]),
+    );
+  });
+
   it("the received page recovers after a status request timed out", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

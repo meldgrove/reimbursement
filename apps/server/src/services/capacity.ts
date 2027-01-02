@@ -75,7 +75,8 @@ async function check(additional: number) {
     (await total(
       q()
         .select({ value: sum(uploads.reservedBytes) })
-        .from(uploads),
+        .from(uploads)
+        .where(sql`${uploads.reservedBytes} > 0`),
     )) +
     (await total(
       q()
