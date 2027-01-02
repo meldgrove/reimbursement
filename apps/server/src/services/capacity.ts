@@ -325,13 +325,3 @@ async function removeAbandonedWorkspace(reservation: Reservation): Promise<boole
     throw error;
   }
 }
-
-/** Whether a workspace directory (`work/job-…`) still has a reservation (retention's orphan sweep). */
-export async function workspaceReserved(key: string): Promise<boolean> {
-  const [row] = await q()
-    .select({ id: workspaceReservations.id })
-    .from(workspaceReservations)
-    .where(eq(workspaceReservations.directory, key))
-    .limit(1);
-  return Boolean(row);
-}
