@@ -41,12 +41,18 @@ export type FieldErrors = Record<string, Array<{ message: string; code: string }
 export class IntakeError extends Error {
   readonly errors: FieldErrors;
   readonly status: number;
+  /** `capacity`: nothing was stored, and it may fit once files being checked are done. */
+  readonly code: "intake_error" | "capacity";
 
-  constructor(message: string, options: { errors?: FieldErrors; status?: number } = {}) {
+  constructor(
+    message: string,
+    options: { errors?: FieldErrors; status?: number; code?: "intake_error" | "capacity" } = {},
+  ) {
     super(message);
     this.name = "IntakeError";
     this.errors = options.errors ?? {};
     this.status = options.status ?? 400;
+    this.code = options.code ?? "intake_error";
   }
 }
 

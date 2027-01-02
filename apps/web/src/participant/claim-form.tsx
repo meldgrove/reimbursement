@@ -449,6 +449,39 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
     }
   }
 
+  /**
+   * Sends a file of an expense and shows its check; `sent` is called once the server has it, or
+   * never will. Without room at the server, it is sent once more after the checks of `earlier` files.
+   */
+  async function addFile(row: Row, selected: File, earlier: Array<Promise<void>>, sent: () => void) {
+    const key = crypto.randomUUID();
+    const file: RowFile = {
+      key,
+      name: selected.name,
+      size: selected.size,
+      state: "uploading",
+      polling: true,
+    };
+    updateRow(row.id, (value) => ({ ...value, files: [...value.files, file] }));
+    const send = () =>
+      uploadFile(context, selected, "receipt", row.id, (update: UploadUpdate) => {
+        updateFile(row.id, key, update);
+        if (update.state === "pending") sent();
+      });
+    try {
+      const result = await send().catch(async (error: unknown) => {
+        if (!(error instanceof FormRequestError) || !error.noRoom || earlier.length === 0) throw error;
+        await Promise.all(earlier);
+        return send();
+      });
+      updateFile(row.id, key, result);
+    } catch (error) {
+      updateFile(row.id, key, { state: "failed", message: (error as Error).message });
+    }
+    sent();
+    updateFile(row.id, key, { polling: false });
+  }
+
   async function addFiles(row: Row, selected: File[]) {
     const current = rowsRef.current.find((candidate) => candidate.id === row.id);
     if (!current || current.uploading || current.removing) return;
@@ -463,30 +496,16 @@ export function ClaimForm({ page, slug }: { page: FormPage; slug: string }) {
     }
     updateRow(row.id, (value) => ({ ...value, uploading: true }));
     try {
+      // One file is sent at a time, but the next does not wait for the check of the last.
+      const checks: Array<Promise<void>> = [];
       for (const selectedFile of selected) {
         if (!selectedFile.size || selectedFile.size > config.limits.receipt_bytes) {
           showError(config.messages.receipt_size!);
           continue;
         }
-        const key = crypto.randomUUID();
-        const file: RowFile = {
-          key,
-          name: selectedFile.name,
-          size: selectedFile.size,
-          state: "uploading",
-          polling: true,
-        };
-        updateRow(row.id, (value) => ({ ...value, files: [...value.files, file] }));
-        try {
-          const result = await uploadFile(context, selectedFile, "receipt", row.id, (update: UploadUpdate) =>
-            updateFile(row.id, key, update),
-          );
-          updateFile(row.id, key, result);
-        } catch (error) {
-          updateFile(row.id, key, { state: "failed", message: (error as Error).message });
-        }
-        updateFile(row.id, key, { polling: false });
+        await new Promise<void>((sent) => checks.push(addFile(row, selectedFile, [...checks], sent)));
       }
+      await Promise.all(checks);
     } finally {
       updateRow(row.id, (value) => ({ ...value, uploading: false }));
     }

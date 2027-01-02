@@ -1,7 +1,7 @@
 // Bundles the document child (src/documents/file-worker.ts) into
 // <outdir>/file-worker.mjs, on its own: it shares no chunk with the server.
 // Its parsers (sharp, pdf-lib, PDFium, pdfmake) must load only after the
-// child's lockdown(), through the dynamic import in file-worker.ts; the build
+// child's lockdown(), through the dynamic imports in file-worker.ts; the build
 // fails when one of them would load with the entry itself, or when a module
 // loaded with it could load one through createRequire().
 //

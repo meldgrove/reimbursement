@@ -8,7 +8,7 @@
  *
  * --sandboxed: started by the launcher, which already applied the resource
  * limits and Landlock; lockdown() adds the seccomp filter before any parser
- * module loads (they load with the dynamic import below). Without it
+ * module loads (they load with the dynamic imports below). Without it
  * (development only) the same work runs unconfined.
  *
  * The answer is one line of JSON on stdout, which the parent opened as a file
@@ -18,6 +18,7 @@
  */
 import { readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import path from "node:path";
+import { DocumentError } from "./limits";
 import { sandboxAddon } from "./sandbox";
 
 /** EPERM, which the seccomp filter answers. */
@@ -68,13 +69,14 @@ async function main(argv: string[]) {
     writeSync(1, "sandbox_ok\n");
     return;
   }
-  // Parsers load only now, after lockdown().
-  const { DocumentError, buildPdf, validateFile } = await import("./convert");
+  // Parsers load only now, after lockdown(), and only those the work needs.
   try {
     if (action === "validate" && args.length === 3) {
       const kind = args[2] === "signature" ? "signature" : "receipt";
+      const { validateFile } = await import("./validate");
       answer(await validateFile(args[0]!, args[1]!, kind));
     } else if (action === "build" && args.length === 2) {
+      const { buildPdf } = await import("./convert");
       answer(await buildPdf(args[0]!, args[1]!));
     } else {
       answer({ error: "invalid_document" }, true);

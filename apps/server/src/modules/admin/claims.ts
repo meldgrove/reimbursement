@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import type {
   ArchiveAnswer,
   ClaimDetail,
@@ -142,6 +142,77 @@ function part(name: "year" | "month" | "day"): SQL<number> {
   return sql<number>`extract(${sql.raw(name)} from ${claims.submittedAt} at time zone ${applied().timezone})::int`;
 }
 
+/**
+ * Claims submitted in a year, month or day of the app timezone. The range lets
+ * the database use the index of the submission time; it is a day wider on both
+ * sides, so the exact parts decide wherever the timezone changes its clocks.
+ */
+function submittedIn(year: number, month?: number | null, day?: number | null): SQL {
+  const from = new Date(0);
+  from.setUTCFullYear(year, (month ?? 1) - 1, day ?? 1);
+  const to = new Date(from);
+  if (day) to.setUTCDate(to.getUTCDate() + 1);
+  else if (month) to.setUTCMonth(to.getUTCMonth() + 1);
+  else to.setUTCFullYear(to.getUTCFullYear() + 1);
+  // Two days: one for the timezone's offset (at most 14 hours), one for its clock changes.
+  from.setUTCDate(from.getUTCDate() - 2);
+  to.setUTCDate(to.getUTCDate() + 2);
+  // The database has no dates outside these years as text; no claim is from them either.
+  const writable = year >= 1000 && year < 9999;
+  return and(
+    writable ? gte(claims.submittedAt, from) : undefined,
+    writable ? lt(claims.submittedAt, to) : undefined,
+    sql`${part("year")} = ${year}`,
+    month ? sql`${part("month")} = ${month}` : undefined,
+    day ? sql`${part("day")} = ${day}` : undefined,
+  )!;
+}
+
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+
+/** The years from the first claim to the last, of any form: those a claim can be from. */
+async function possibleYears(): Promise<number[]> {
+  const edge = (order: SQL) =>
+    q()
+      .select({ year: part("year") })
+      .from(claims)
+      .orderBy(order)
+      .limit(1);
+  const [[first], [last]] = await Promise.all([
+    edge(asc(claims.submittedAt)),
+    edge(desc(claims.submittedAt)),
+  ]);
+  return first && last ? range(first.year, last.year) : [];
+}
+
+/**
+ * The date hierarchy's next level: the years, the months of a year or the days
+ * of a month that have claims matching `where`. Each is looked up on its own,
+ * which ends at the first claim, instead of reading every claim's date.
+ */
+async function datesWithClaims(where: SQL | undefined, year: number | null, month: number | null) {
+  const candidates = !year ? await possibleYears() : range(1, month ? 31 : 12);
+  if (candidates.length === 0) return [];
+  const checks = candidates.map((value) =>
+    exists(
+      q()
+        .select({ one: sql`1` })
+        .from(claims)
+        .leftJoin(deliveries, eq(deliveries.claimId, claims.id))
+        .where(
+          and(
+            where,
+            !year ? submittedIn(value) : !month ? submittedIn(year, value) : submittedIn(year, month, value),
+          ),
+        ),
+    ),
+  );
+  const { rows } = await q().execute<{ found: boolean[] }>(
+    sql`select array[${sql.join(checks, sql`, `)}] as found`,
+  );
+  return candidates.filter((_, index) => rows[0]!.found[index]);
+}
+
 const MONTHS = [
   "January",
   "February",
@@ -179,23 +250,33 @@ router.get("/admin/claims", async (c) => {
   if (/^[1-9][0-9]{0,15}$/.test(form)) base.push(eq(claims.formId, Number(form)));
   const search = searchCondition(term);
   if (search) base.push(search);
-  const dated: SQL[] = [...base];
-  if (year) dated.push(sql`${part("year")} = ${year}`);
-  if (month) dated.push(sql`${part("month")} = ${month}`);
-  if (day) dated.push(sql`${part("day")} = ${day}`);
-  const where = and(...dated);
+  const undated = and(...base);
+  const where = year ? and(undated, submittedIn(year, month, day)) : undated;
   const { page, offset } = pageOf(c);
-  const [{ total } = { total: 0 }] = await q()
-    .select({ total: count() })
-    .from(claims)
-    .leftJoin(deliveries, eq(deliveries.claimId, claims.id))
-    .where(where);
-  const rows = (
-    await annotatedQuery(where)
-      .orderBy(desc(claims.submittedAt), desc(claims.id))
-      .limit(PAGE_SIZE)
-      .offset(offset)
-  ).map(annotated);
+  const level = !year ? "year" : !month ? "month" : !day ? "day" : null;
+  const [[{ total } = { total: 0 }], found, formOptions, dates] = await Promise.all([
+    q()
+      .select({ total: count() })
+      .from(claims)
+      .leftJoin(deliveries, eq(deliveries.claimId, claims.id))
+      .where(where),
+    annotatedQuery(where).orderBy(desc(claims.submittedAt), desc(claims.id)).limit(PAGE_SIZE).offset(offset),
+    // Only the forms of claims the person sees (Django's RelatedOnlyFieldListFilter).
+    q()
+      .select({ id: forms.id, name: forms.name })
+      .from(forms)
+      .where(
+        exists(
+          q()
+            .select({ one: sql`1` })
+            .from(claims)
+            .where(and(eq(claims.formId, forms.id), visible)),
+        ),
+      )
+      .orderBy(asc(forms.name), asc(forms.id)),
+    level ? datesWithClaims(undated, year, month) : [],
+  ]);
+  const rows = found.map(annotated);
   const now = new Date();
   const result: ClaimRow[] = [];
   for (const claim of rows) {
@@ -213,34 +294,16 @@ router.get("/admin/claims", async (c) => {
       overdue: status.overdue,
     });
   }
-  // Only the forms of claims the person sees (Django's RelatedOnlyFieldListFilter).
-  const formOptions = await q()
-    .selectDistinct({ id: forms.id, name: forms.name })
-    .from(forms)
-    .innerJoin(claims, eq(claims.formId, forms.id))
-    .where(visible)
-    .orderBy(asc(forms.name), asc(forms.id));
   // The date hierarchy: the next level's values within the current one.
-  const level = !year ? "year" : !month ? "month" : !day ? "day" : null;
-  const options: FilterOption[] = [];
-  if (level) {
-    const values = await q()
-      .selectDistinct({ value: part(level) })
-      .from(claims)
-      .leftJoin(deliveries, eq(deliveries.claimId, claims.id))
-      .where(where);
-    // Sorted here: the expression's timezone parameter differs between SELECT and ORDER BY.
-    values.sort((a, b) => a.value - b.value);
-    for (const { value } of values) {
-      const label =
-        level === "year"
-          ? String(value)
-          : level === "month"
-            ? MONTHS[value - 1]!
-            : `${MONTHS[month! - 1]} ${value}`;
-      options.push({ value: String(value), label });
-    }
-  }
+  const options: FilterOption[] = dates.map((value) => ({
+    value: String(value),
+    label:
+      level === "year"
+        ? String(value)
+        : level === "month"
+          ? MONTHS[value - 1]!
+          : `${MONTHS[month! - 1]} ${value}`,
+  }));
   const crumbs: FilterOption[] = [];
   if (year) crumbs.push({ value: "", label: "All dates" });
   if (month) crumbs.push({ value: String(year), label: String(year) });

@@ -1,4 +1,5 @@
 import { connectionLost, Outage } from "../database";
+import { listenForJobs, Wake } from "../db/notifications";
 import { logger } from "../logger";
 import { reportError } from "../error-reporting";
 import { reconcileUnmatched } from "../services/evidence";
@@ -12,7 +13,8 @@ import { writeHeartbeat } from "../services/storage";
  * its heartbeat (PRIVATE_STORAGE_ROOT/worker-heartbeat, which the health
  * checks of every compose file read).
  *
- * One job runs at a time. Every minute it first reclaims jobs whose worker
+ * One job runs at a time, as soon as it is queued (db/notifications.ts) or,
+ * for retries and missed notifications, within a second. Every minute it first reclaims jobs whose worker
  * died, applies provider evidence that arrived before its email, and carries
  * out due deletions.
  *
@@ -56,6 +58,11 @@ export const loop = {
     return runOne();
   },
 
+  /** Waits for the next job: until one is queued, at most a second. */
+  async idle(wake: Wake): Promise<void> {
+    await wake.wait(IDLE_MS);
+  },
+
   /** Waits `ms`, or less when a stop arrives. */
   async sleep(ms: number, shouldStop: () => boolean): Promise<void> {
     const end = performance.now() + ms;
@@ -65,13 +72,22 @@ export const loop = {
   },
 };
 
-/** Runs the worker until `shouldStop` turns true (or `once`/`drain` end it). */
-export async function runJobs(options: WorkerOptions = {}, shouldStop: () => boolean = () => false) {
+/**
+ * Runs the worker until `shouldStop` turns true (or `once`/`drain` end it).
+ * `wake` ends its idle waits early.
+ */
+export async function runJobs(
+  options: WorkerOptions = {},
+  shouldStop: () => boolean = () => false,
+  wake: Wake = new Wake(),
+) {
   const round: Round = { lastMaintenance: Number.NEGATIVE_INFINITY, shouldStop };
   const outage = new Outage();
   let abandoned: Lease | null = null;
   while (!shouldStop()) {
     let processed: boolean;
+    // A job queued from here on ends the wait below, also when this round just missed it.
+    wake.clear();
     try {
       if (abandoned) {
         const lease = abandoned;
@@ -104,20 +120,24 @@ export async function runJobs(options: WorkerOptions = {}, shouldStop: () => boo
     }
     outage.ended();
     if (shouldStop() || options.once || (options.drain && !processed)) return;
-    if (!processed) await loop.sleep(IDLE_MS, shouldStop);
+    if (!processed) await loop.idle(wake);
   }
 }
 
 export async function startWorker(): Promise<Stop> {
   let stopping = false;
   logger.info("worker started");
-  const running = runJobs({}, () => stopping).catch((error: unknown) => {
+  const wake = new Wake();
+  const stopListening = listenForJobs(wake);
+  const running = runJobs({}, () => stopping, wake).catch((error: unknown) => {
     logger.fatal({ err: error }, "worker stopped");
     reportError(error);
     process.exitCode = 1;
   });
   return async () => {
     stopping = true;
+    wake.raise();
+    await stopListening();
     // The job running now finishes; an expired lease would hand it to the next worker.
     await running;
   };

@@ -313,7 +313,10 @@ describe("upload requests", () => {
         .filter((name) => String(name).includes("source"))
         .sort();
     const before = sources();
-    expect((await uploadFile(current)).status).toBe(503);
+    const refused = await uploadFile(current);
+    expect(refused.status).toBe(503);
+    // The form page sends the file again once the earlier checks are done.
+    expect(refused.body.error.code).toBe("capacity");
     expect(sources()).toEqual(before);
   });
 

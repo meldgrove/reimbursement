@@ -5,6 +5,8 @@ import { vi } from "vitest";
 import type { Meta, MeUser } from "@reimbursement/shared/api/meta";
 import { APP_NAME } from "@reimbursement/shared/constants";
 import { createAppRouter } from "@/router";
+// Loaded with the tests, so that no test waits for the staff pages to compile.
+import "@/routes/staff-pages";
 
 /** A meta answer (GET /api/v1/meta) with the defaults of a new installation. */
 export function testMeta(overrides: Partial<Meta> = {}): Meta {

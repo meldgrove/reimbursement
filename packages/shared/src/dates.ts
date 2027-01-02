@@ -61,19 +61,31 @@ function formatParts(code: DateFormatCode, year: number, month: number, day: num
   }
 }
 
+/** Formatters by timezone: making one takes far longer than using it, and a list shows many dates. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(timezone: string): Intl.DateTimeFormat {
+  let formatter = formatters.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "short",
+    });
+    formatters.set(timezone, formatter);
+  }
+  return formatter;
+}
+
 /** Year, month, day, hour, minute and the zone's abbreviation of an instant in `timezone`. */
 export function zonedParts(instant: Date, timezone: string) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-    timeZoneName: "short",
-  }).formatToParts(instant);
+  const parts = formatterFor(timezone).formatToParts(instant);
   const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
   return {
     year: Number(value("year")),

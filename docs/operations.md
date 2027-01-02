@@ -309,6 +309,12 @@ A validation or render that finds too little storage or workspace waits a minute
 runs again. Waiting does not count as an attempt, so a long capacity shortage does not
 use up the retries for a scanner outage or an interrupted worker.
 
+The worker starts a job as soon as it is queued, and the participant's page learns at
+once that a file was checked or the claim was sent: the web server and the worker each
+keep one more database connection for PostgreSQL's notifications (`LISTEN`), and the web
+server holds status requests for up to ten seconds. Without notifications, for example
+behind a transaction pooler such as PgBouncer, both look again every one to two seconds.
+
 The worker keeps running while PostgreSQL restarts, for example during an update.
 While the database does not answer, it logs a `database_unavailable` warning and tries
 again after 1 second, then after twice as long each time, at most every 30 seconds. A job

@@ -3,6 +3,7 @@ import { config } from "./config";
 import { logger } from "./logger";
 import { closeDb } from "./db/client";
 import { runMigrations } from "./db/migrate";
+import { listenForChanges, stopHolding } from "./db/notifications";
 import { createApp } from "./http/app";
 import { flushErrorReports } from "./error-reporting";
 import { startWorker, type Stop } from "./worker";
@@ -32,6 +33,7 @@ async function main() {
   const stops: Stop[] = [];
   if (role === "all" || role === "web") {
     const app = createApp();
+    stops.push(listenForChanges().stop);
     server = serve({ fetch: app.fetch, port: settings.PORT, hostname: settings.HOST }, (info) => {
       logger.info({ port: info.port, url: settings.APP_URL }, "web app listening");
     });
@@ -43,6 +45,8 @@ async function main() {
     if (stopping) return;
     stopping = true;
     logger.info({ signal }, "shutting down");
+    // Requests that wait for a status answer now; the server closes once they have.
+    stopHolding();
     await Promise.allSettled([
       server ? new Promise<void>((resolve) => server!.close(() => resolve())) : Promise.resolve(),
       ...stops.map((stopJob) => stopJob()),

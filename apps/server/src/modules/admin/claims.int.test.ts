@@ -183,6 +183,27 @@ describe("seeing claims", () => {
     expect(await listed(admin, "?year=2025")).toEqual([other.id]);
   });
 
+  it("finds the edges of a year in the app timezone, and nothing on dates that do not exist", async () => {
+    // Already the new year in Berlin.
+    await getDb()
+      .update(claims)
+      .set({ submittedAt: new Date("2026-12-31T23:30:00Z") })
+      .where(eq(claims.id, accepted.id));
+    await secondClaim({ submittedAt: new Date("2024-02-29T10:00:00Z") });
+    const list = await request("GET", "/api/v1/admin/claims", { user: admin });
+    // No claim is from the years in between.
+    expect(list.body.dates.options.map((option: { value: string }) => option.value)).toEqual([
+      "2024",
+      "2027",
+    ]);
+    expect(await listed(admin, "?year=2026")).toEqual([]);
+    expect(await listed(admin, "?year=2027&month=1&day=1")).toEqual([accepted.id]);
+    const days = await request("GET", "/api/v1/admin/claims?year=2024&month=2", { user: admin });
+    expect(days.body.dates.options).toEqual([{ value: "29", label: "February 29" }]);
+    for (const date of ["year=2024&month=2&day=31", "year=1", "year=9999", "year=9999&month=12&day=31"])
+      expect(await listed(admin, `?${date}`), date).toEqual([]);
+  });
+
   it("filters by the forms of the claims one sees", async () => {
     const otherForm = await createForm({ slug: "other", name: "Andere Werkstatt" });
     const other = await createClaim(otherForm, { resolutionDue: new Date(Date.now() + 90 * DAY) });
