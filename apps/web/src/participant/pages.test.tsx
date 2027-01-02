@@ -232,6 +232,8 @@ describe("participant pages", () => {
   // Review I5: a status request that timed out does not fail the polls after it.
   it("sends the next receipt during the check of the last, and again when the server had no room", async () => {
     const posts: string[] = [];
+    let finishFirst = () => undefined as void;
+    const firstChecked = new Promise<void>((resolve) => (finishFirst = resolve));
     class Upload {
       upload = { addEventListener: () => undefined };
       status = 0;
@@ -254,8 +256,9 @@ describe("participant pages", () => {
     mockApi({
       ...meta,
       "GET /api/v1/public/forms/demo": { body: formPage() },
-      "GET /api/v1/public/forms/demo/uploads/a.png": {
-        body: { state: "ready", message: "Geprüft", pages: 1 },
+      "GET /api/v1/public/forms/demo/uploads/a.png": async () => {
+        await firstChecked;
+        return { body: { state: "ready", message: "Geprüft", pages: 1 } };
       },
       "GET /api/v1/public/forms/demo/uploads/b.png": {
         body: { state: "ready", message: "Geprüft", pages: 1 },
@@ -271,6 +274,11 @@ describe("participant pages", () => {
     });
     const files = ["a.png", "b.png"].map((name) => new File(["x"], name, { type: "image/png" }));
     fireEvent.change(input, { target: { files } });
+    await waitFor(() => expect(posts).toEqual(["a.png", "b.png"]));
+    // Refused, it waits for the first file's check.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(posts).toHaveLength(2);
+    finishFirst();
     await waitFor(() => expect(posts).toEqual(["a.png", "b.png", "b.png"]));
     await waitFor(() =>
       expect([...document.querySelectorAll(".file-status")].map((status) => status.textContent)).toEqual([

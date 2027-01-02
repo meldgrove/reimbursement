@@ -313,7 +313,8 @@ The worker starts a job as soon as it is queued, and the participant's page lear
 once that a file was checked or the claim was sent: the web server and the worker each
 keep one more database connection for PostgreSQL's notifications (`LISTEN`), and the web
 server holds status requests for up to ten seconds. Without notifications, for example
-behind a transaction pooler such as PgBouncer, both look again every one to two seconds.
+behind a transaction pooler such as PgBouncer, the worker looks
+again every second, and a held request after two seconds, then with growing pauses.
 
 The worker keeps running while PostgreSQL restarts, for example during an update.
 While the database does not answer, it logs a `database_unavailable` warning and tries

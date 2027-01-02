@@ -147,11 +147,12 @@ describe("a status request that may wait", () => {
 
   it("says at once that a check failed for now", async () => {
     const { body: upload } = await uploadFile(current, { expenseId: crypto.randomUUID() });
+    await watch(subject("upload", upload.id), async (wake) => {
+      await markRetrying(upload.id, "scanner_unavailable");
+      expect(await raised(wake)).toBe(true);
+    });
     const started = performance.now();
-    const waiting = status(upload.id);
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await markRetrying(upload.id, "scanner_unavailable");
-    const answer = (await waiting).body;
+    const answer = (await status(upload.id)).body;
     expect(answer.state).toBe("pending");
     expect(answer.message).not.toBe("");
     expect(performance.now() - started).toBeLessThan(8_000);
