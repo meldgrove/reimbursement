@@ -564,6 +564,21 @@ describe("saves that race", () => {
     expect(after.instructions).toBe("Neu");
   });
 
+  it("keeps a publication that commits while a bulk unarchiving reads the form", async () => {
+    const form = await createForm({ status: "archived" });
+    const publishing = await holdTransaction("update portal_form set status = 'published' where id = $1", [
+      form.id,
+    ]);
+    const unarchiving = request("POST", "/api/v1/admin/forms/archive", {
+      user: admin,
+      body: { ids: [form.id], archived: false },
+    });
+    await settle();
+    await publishing.commit();
+    expect((await unarchiving).body.message).toBe("None of the selected forms were archived.");
+    expect((await reload(form)).status).toBe("published");
+  });
+
   it("keeps a start-page handover that commits while an editor's save reads the form", async () => {
     const form = await createForm({ primary: true });
     const other = await createForm({ slug: "other", name: "Other" });

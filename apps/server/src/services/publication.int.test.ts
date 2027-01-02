@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../db/client";
-import { claims, drafts, formOwners, forms, type Form, type FormTemplate } from "../db/schema";
+import { claims, drafts, formOwners, forms, type Form, type FormTemplate, type User } from "../db/schema";
 import { FORM_EDITOR, TEMPLATE_ADMIN } from "../auth/roles";
 import { createClaim, createForm, template as testTemplate } from "../test/fixtures";
 import { createUser, resetDatabase } from "../test/helpers";
-import { isOpen, templateFieldsOf, withTemplate } from "../models";
+import { isOpen, withTemplate } from "../models";
 import * as publication from "./publication";
 
 /** Port of tests/test_publication.py. */
@@ -25,30 +25,16 @@ beforeEach(async () => {
   template = await testTemplate();
 });
 
-async function settings(
-  data: Parameters<typeof publication.validateSettings>[2],
-  options: { form?: Form | null; action?: string; templateId?: number } = {},
-) {
-  const status = publication.statusAfter(options.form ?? null, options.action ?? "");
-  const fields = await templateFieldsOf(options.templateId ?? template.id);
-  return publication.validateSettings({ fields }, status, data, {
-    existing: options.form ?? null,
-    canChoosePrimary: true,
-  });
-}
-
+/** Saves `form`, or a new one without it; rejects with the refusal (`code`, and `fields` per setting). */
 async function saved(
-  data: Parameters<typeof publication.validateSettings>[2],
-  person: Awaited<ReturnType<typeof createUser>>,
-  options: { form?: Form | null; action?: string; creationKey?: string } = {},
-) {
-  const result = await settings(data, { ...options, templateId: options.form?.templateId });
-  if (!result.ok) throw new Error(JSON.stringify(result.errors));
-  return publication.save(result.settings, person, {
-    existing: options.form ?? null,
-    templateId: options.form?.templateId ?? template.id,
-    creationKey: options.creationKey,
-  });
+  data: Parameters<typeof publication.saveForm>[1],
+  person: User,
+  options: { form?: Form; creationKey?: string } = {},
+): Promise<Form> {
+  const target = options.form
+    ? { id: options.form.id }
+    : { templateId: template.id, creationKey: options.creationKey ?? null };
+  return (await publication.saveForm(person, data, target)).form;
 }
 
 const owners = async (form: Form) =>
@@ -66,49 +52,55 @@ describe("publication", () => {
   });
 
   it("needs complete settings to publish", async () => {
-    const incomplete = await settings({ name: "Werkstatt" }, { action: "publish" });
-    expect(incomplete.ok).toBe(false);
-    const errors = !incomplete.ok ? Object.keys(incomplete.errors) : [];
-    expect(errors).toEqual(expect.arrayContaining(["slug", "values.kst", "recipient", "supportEmail"]));
     const admin = await createUser("admin", [TEMPLATE_ADMIN]);
-    const form = await saved(COMPLETE, admin, { action: "publish" });
+    const refusal = await saved({ name: "Werkstatt", action: "publish" }, admin).catch((error) => error);
+    expect(refusal.code).toBe("validation_error");
+    expect(Object.keys(refusal.fields)).toEqual(
+      expect.arrayContaining(["slug", "values.kst", "recipient", "supportEmail"]),
+    );
+    expect(await getDb().select().from(forms)).toHaveLength(0);
+    const form = await saved({ ...COMPLETE, action: "publish" }, admin);
     expect(form.status).toBe("published");
     expect(isOpen(await withTemplate(form))).toBe(true);
   });
 
   it("checks internal values and the schedule when publishing", async () => {
-    const invalid = await settings(
+    const admin = await createUser("admin", [TEMPLATE_ADMIN]);
+    const refusal = await saved(
       {
         ...COMPLETE,
         values: { kst: "4711", ktr: "x".repeat(201) },
         opensAt: { date: "2099-01-02", time: "00:00" },
         closesAt: { date: "2099-01-01", time: "00:00" },
+        action: "publish",
       },
-      { action: "publish" },
-    );
-    expect(invalid.ok).toBe(false);
-    expect(Object.keys(!invalid.ok ? invalid.errors : {})).toEqual(
-      expect.arrayContaining(["values.ktr", "closesAt"]),
-    );
+      admin,
+    ).catch((error) => error);
+    expect(Object.keys(refusal.fields)).toEqual(expect.arrayContaining(["values.ktr", "closesAt"]));
   });
 
   it("returns a form to draft when unpublishing, and keeps its settings", async () => {
     const form = await createForm();
     const admin = await createUser("admin", [TEMPLATE_ADMIN]);
-    const draft = await saved({ ...COMPLETE, slug: form.slug, values: { kst: "" }, recipient: "" }, admin, {
-      form,
-      action: "unpublish",
-    });
+    const draft = await saved(
+      { ...COMPLETE, slug: form.slug, values: { kst: "" }, recipient: "", action: "unpublish" },
+      admin,
+      { form },
+    );
     expect(draft.status).toBe("draft");
     expect(draft.fieldValues.kst).toBe("");
     expect(await owners(draft)).toEqual([]);
   });
 
-  it("refuses unknown actions", async () => {
+  it("refuses unknown actions, and keeps the status without one", async () => {
     const form = await createForm();
-    expect(() => publication.statusAfter(form, "delete")).toThrow(publication.Refused);
-    expect(publication.statusAfter(form, "")).toBe("published");
-    expect(publication.statusAfter(null, "")).toBe("draft");
+    const admin = await createUser("admin", [TEMPLATE_ADMIN]);
+    const data = { ...COMPLETE, slug: form.slug };
+    await expect(saved({ ...data, action: "delete" as never }, admin, { form })).rejects.toMatchObject({
+      status: 400,
+      code: "refused",
+    });
+    expect((await saved(data, admin, { form })).status).toBe("published");
   });
 
   it("closes an archived form and gives up the start page", async () => {
@@ -116,50 +108,59 @@ describe("publication", () => {
     const admin = await createUser("admin", [TEMPLATE_ADMIN]);
     // An archived form keeps gaps like a draft.
     const archived = await saved(
-      { ...COMPLETE, slug: form.slug, values: { kst: "" }, primary: true },
+      { ...COMPLETE, slug: form.slug, values: { kst: "" }, primary: true, action: "archive" },
       admin,
-      {
-        form,
-        action: "archive",
-      },
+      { form },
     );
     expect(archived.status).toBe("archived");
     expect(archived.fieldValues.kst).toBe("");
     expect(archived.primary).toBe(false);
     expect(isOpen(await withTemplate(archived))).toBe(false);
-    expect(publication.statusAfter(archived, "")).toBe("archived");
-    expect(publication.statusAfter(archived, "unarchive")).toBe("draft");
+    const data = { ...COMPLETE, slug: form.slug };
+    expect((await saved(data, admin, { form })).status).toBe("archived");
+    expect((await saved({ ...data, action: "unarchive" }, admin, { form })).status).toBe("draft");
   });
 
-  it("sets archived forms back to drafts", async () => {
-    const form = await createForm();
-    expect(await publication.setArchived(form, true)).toBe(true);
-    const [archived] = await getDb().select().from(forms).where(eq(forms.id, form.id));
-    expect(archived!.status).toBe("archived");
-    expect(await publication.setArchived(archived!, true)).toBe(false);
-    expect(await publication.setArchived(archived!, false)).toBe(true);
-    const [draft] = await getDb().select().from(forms).where(eq(forms.id, form.id));
-    expect(draft!.status).toBe("draft");
-    expect(await publication.setArchived(draft!, false)).toBe(false);
+  it("sets archived forms back to drafts, and counts the forms that changed", async () => {
+    const form = await createForm({ primary: true });
+    const admin = await createUser("admin", [TEMPLATE_ADMIN]);
+    const editor = await createUser("editor", [FORM_EDITOR]);
+    const current = async () => (await getDb().select().from(forms).where(eq(forms.id, form.id)))[0]!;
+    expect(await publication.setArchived(editor, [form.id], true)).toBe(0);
+    expect(await publication.setArchived(admin, [form.id], true)).toBe(1);
+    expect(await current()).toMatchObject({ status: "archived", primary: false });
+    expect(await publication.setArchived(admin, [form.id], true)).toBe(0);
+    expect(await publication.setArchived(admin, [form.id], false)).toBe(1);
+    expect((await current()).status).toBe("draft");
+    expect(await publication.setArchived(admin, [form.id], false)).toBe(0);
   });
 
-  it("finds the form a retried first save made", async () => {
+  it("updates the form a retried first save made, only for people who manage it", async () => {
     const editor = await createUser("editor", [FORM_EDITOR]);
     const other = await createUser("other", [FORM_EDITOR]);
-    const key = randomUUID();
-    const form = await saved({ name: "Erst" }, editor, { creationKey: key });
-    expect((await publication.created(editor, key))?.id).toBe(form.id);
-    expect(await publication.created(other, key)).toBeNull();
-    expect(await publication.created(editor, randomUUID())).toBeNull();
+    const target = { templateId: template.id, creationKey: randomUUID() };
+    const first = await publication.saveForm(editor, { name: "Erst" }, target);
+    const retry = await publication.saveForm(editor, { name: "Zweit" }, target);
+    expect([first.created, retry.created]).toEqual([true, false]);
+    expect([retry.form.id, retry.form.name]).toEqual([first.form.id, "Zweit"]);
+    await expect(publication.saveForm(other, { name: "Fremd" }, target)).rejects.toThrow();
+    // A retry needs only its key; a new form needs a template that exists.
+    const unknown = { templateId: template.id + 1000, creationKey: target.creationKey };
+    expect((await publication.saveForm(editor, { name: "Dritt" }, unknown)).form.id).toBe(first.form.id);
+    await expect(
+      publication.saveForm(editor, {}, { ...unknown, creationKey: randomUUID() }),
+    ).rejects.toMatchObject({ status: 404, message: "No template has this ID." });
+    expect(await getDb().select().from(forms)).toHaveLength(1);
   });
 
-  it("keeps editors owners of forms they save", async () => {
-    const form = await createForm();
+  it("saves only forms the person manages, and keeps their owners", async () => {
     const editor = await createUser("editor", [FORM_EDITOR]);
-    const data = { ...COMPLETE, slug: form.slug };
-    expect(await owners(await saved(data, editor, { form }))).toContain(editor.id);
+    const other = await createUser("other", [FORM_EDITOR]);
     const admin = await createUser("admin", [TEMPLATE_ADMIN]);
-    expect(await owners(await saved(data, admin, { form }))).not.toContain(admin.id);
+    const form = await saved(COMPLETE, editor);
+    expect(await owners(await saved(COMPLETE, editor, { form }))).toEqual([editor.id]);
+    expect(await owners(await saved(COMPLETE, admin, { form }))).toEqual([editor.id]);
+    await expect(saved(COMPLETE, other, { form })).rejects.toMatchObject({ status: 404 });
   });
 
   it("lets only template admins delete, and only forms without claims or drafts", async () => {
