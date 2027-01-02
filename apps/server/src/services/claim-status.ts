@@ -85,15 +85,18 @@ const PROBLEMS: ReadonlySet<string> = new Set([CLAIM_STATES.FAILED, FAILED]);
  */
 export const STATUS: SQL<string> = sql<string>`(case when ${claims.state} = ${CLAIM_STATES.PURGING} or ${deliveries.id} is null then ${claims.state} else ${deliveries.state} end)`;
 
+/** The claim a full ID names, however it is written (participants quote it); null for any other text. */
+export function byId(text: string): SQL | null {
+  const hex = text.replace(/^urn:uuid:/i, "").replace(/[{}-]/g, "");
+  if (!/^[0-9a-f]{32}$/i.test(hex)) return null;
+  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return eq(claims.id, id.toLowerCase());
+}
+
 /** Claims matching `reference`: a UUID names a claim's ID, anything else its bookkeeping reference. */
 export function forReference(reference: string): SQL {
-  const value = String(reference).trim();
-  const hex = value.replace(/^urn:uuid:/i, "").replace(/[{}-]/g, "");
-  if (/^[0-9a-f]{32}$/i.test(hex)) {
-    const canonical = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-    return eq(claims.id, canonical.toLowerCase());
-  }
-  return eq(claims.bookkeepingReference, reference);
+  const value = reference.trim();
+  return byId(value) ?? eq(claims.bookkeepingReference, value);
 }
 
 export type AnnotatedClaim = Claim & { status: string; delivery: Delivery | null };

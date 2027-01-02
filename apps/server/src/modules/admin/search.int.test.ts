@@ -56,6 +56,31 @@ describe("search", () => {
     expect(await results(editor, "a")).toEqual([]);
   });
 
+  it("finds the same claims as the claims list", async () => {
+    await createClaim(await createForm({ slug: "other" }), {
+      fullName: "Kim Muster",
+      email: "kim@example.invalid",
+    });
+    const hex = accepted.id.replaceAll("-", "").toUpperCase();
+    for (const [query, found] of [
+      [`urn:uuid:${accepted.id}`, 1],
+      [`{${hex}}`, 1],
+      ["beispiel alex", 1],
+      ["alex muster", 0],
+      ["100%", 0],
+    ] as const) {
+      const ids = (await results(admin, query)).map((row: { href: string }) => row.href.split("/").at(-1));
+      const list = await request("GET", `/api/v1/admin/claims?q=${encodeURIComponent(query)}`, {
+        user: admin,
+      });
+      expect(
+        list.body.rows.map((row: { id: string }) => row.id),
+        query,
+      ).toEqual(ids);
+      expect(ids, query).toEqual(found ? [accepted.id] : []);
+    }
+  });
+
   it.each(["email", "updates"])("keeps %s out of template admin search", async (page) => {
     const response = await request("GET", "/api/v1/admin/search/all?q=" + page, { user: admin });
     expect(response.body).toEqual([]);

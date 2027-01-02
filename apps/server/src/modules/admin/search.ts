@@ -1,12 +1,12 @@
 import { Hono } from "hono";
-import { and, asc, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import type { SearchGroup, SearchItem } from "@reimbursement/shared/api/admin";
 import { claims, formTemplates, forms, type User } from "../../db/schema";
 import { q } from "../../db/tx";
 import type { AppEnv } from "../../http/env";
 import { requireEditor } from "../../http/middleware";
 import { isTemplateAdmin, managedForms, visibleClaims } from "../../auth/roles";
-import { contains } from "./common";
+import { claimSearch, contains, words } from "./common";
 
 /**
  * The admin area's search (portal/admin_navigation.py): claims, forms and
@@ -30,27 +30,6 @@ const PAGES: { label: string; url: string; templateAdmins: boolean; superadmins?
   { label: "Privacy notice", url: "/admin/privacy-notice", templateAdmins: true },
   { label: "Updates", url: "/admin/updates", superadmins: true, templateAdmins: true },
 ];
-
-/** Every word must match one of the columns (Django admin search). */
-function words(term: string, match: (word: string) => SQL): SQL | undefined {
-  return and(...term.split(/\s+/).filter(Boolean).map(match));
-}
-
-function claimSearch(term: string): SQL | undefined {
-  const hex = term.replace(/^urn:uuid:/i, "").replace(/[{}-]/g, "");
-  if (/^[0-9a-f]{32}$/i.test(hex)) {
-    // A participant quotes the full reference.
-    const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-    return eq(claims.id, id.toLowerCase());
-  }
-  return words(term, (word) =>
-    or(
-      ilike(claims.fullName, contains(word)),
-      ilike(claims.email, contains(word)),
-      eq(claims.bookkeepingReference, word),
-    )!,
-  );
-}
 
 /** Groups of records matching `query`, each at most `limit` long (none for less than 2 characters). */
 export async function search(user: User, query: string, limit: number): Promise<SearchGroup[]> {
