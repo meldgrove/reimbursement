@@ -159,6 +159,22 @@ export function removeKeys(...keys: Array<string | null | undefined>) {
   }
 }
 
+/**
+ * Runs a deletion of stored files and their records. Returns whether it
+ * finished: false when the filesystem refused now, and the worker's cleanup
+ * has to try again. Any other error is a defect and is thrown.
+ */
+export async function filesRemoved(deletion: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await deletion();
+    return true;
+  } catch (error) {
+    // Errors of system calls (Python's OSError), not StorageError or the database's.
+    if (error instanceof Error && "syscall" in error) return false;
+    throw error;
+  }
+}
+
 /** Whether the stored artifact has the recorded size and, if given, SHA-256. */
 export async function verify(
   key: string,

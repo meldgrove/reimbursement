@@ -3,10 +3,10 @@
 // draft rule, status and removal needing the draft token, a recipient that is
 // no longer approved, a concurrent removal, the Received page of a purged
 // claim) are in the participant API's tests.
-import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../db/client";
@@ -168,7 +168,7 @@ describe("purging", () => {
     const directory = path.dirname(pathFor(first!.sourceKey));
     chmodSync(directory, 0o500);
     try {
-      await expect(purgeClaim(claim.id)).rejects.toMatchObject({ code: "EACCES" });
+      expect(await purgeClaim(claim.id)).toBe(false);
     } finally {
       chmodSync(directory, 0o700);
     }
@@ -212,6 +212,38 @@ describe("purging", () => {
     await cleanup({ execute: true });
     expect(await getDb().select().from(uploads).where(eq(uploads.id, extra!.id))).toHaveLength(0);
     expect(existsSync(file)).toBe(false);
+    expect(await getDb().select().from(uploads).where(eq(uploads.claimId, claim.id))).toHaveLength(2);
+  });
+
+  it("counts unused uploads it could not delete, and still deletes the ones after them", async () => {
+    const { claim, draftId } = await accepted();
+    const [blocked, fine] = [randomUUID(), randomUUID()].map((id) => `uploads/${id}/source.png`);
+    // A folder in the file's place: the filesystem refuses to remove it as a file.
+    mkdirSync(pathFor(blocked!), { recursive: true });
+    mkdirSync(path.dirname(pathFor(fine!)), { recursive: true });
+    writeFileSync(pathFor(fine!), "synthetic");
+    const invalid = "../outside";
+    await getDb()
+      .insert(uploads)
+      .values(
+        [invalid, blocked!, fine!].map((sourceKey, index) => ({
+          draftId,
+          kind: "receipt",
+          originalName: "unused.png",
+          sourceKey,
+          size: 9,
+          checksum: "synthetic",
+          createdAt: new Date(Date.now() - 25 * 3600 * 1000 + index),
+        })),
+      );
+    const unused = async () =>
+      (await getDb().select().from(uploads).where(isNull(uploads.claimId))).map((upload) => upload.sourceKey);
+    expect((await cleanup({ execute: true })).failures).toBe(2);
+    expect((await unused()).sort()).toEqual([invalid, blocked].sort());
+    expect(existsSync(pathFor(fine!))).toBe(false);
+    rmSync(pathFor(blocked!), { recursive: true });
+    expect((await cleanup({ execute: true })).failures).toBe(1);
+    expect(await unused()).toEqual([invalid]);
     expect(await getDb().select().from(uploads).where(eq(uploads.claimId, claim.id))).toHaveLength(2);
   });
 

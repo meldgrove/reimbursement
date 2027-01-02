@@ -667,8 +667,6 @@ export class SetupCheck {
       } catch (error) {
         const expected =
           error instanceof operations.ActionRefused ||
-          error instanceof retention.ClaimBusy ||
-          (error instanceof Error && "syscall" in error) ||
           // A row that still references the form (Django's ProtectedError).
           (error instanceof Error &&
             /foreign key/i.test(String((error.cause as Error | undefined)?.message ?? error.message)));

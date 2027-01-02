@@ -29,7 +29,7 @@ import { normalizeUuid } from "./claim-validation";
 import * as draftGate from "./drafts";
 import type { NormalizedUpload } from "./documents";
 import * as queue from "./queue";
-import { StorageError, pathFor, removeKeys, saveUpload, uploadSourceKey } from "./storage";
+import { StorageError, filesRemoved, pathFor, removeKeys, saveUpload, uploadSourceKey } from "./storage";
 
 /** Capacity refusals a participant caused; the others mean the service is busy (503). */
 export const CAPACITY_TOO_MANY: ReadonlySet<string> = new Set(["draft_work_limit", "network_work_limit"]);
@@ -384,9 +384,13 @@ export async function markFailed(uploadId: string, errorCode: string) {
   announceChange("upload", uploadId);
 }
 
-/** Delete an expired, unsubmitted draft and its files unless an upload is busy. */
-export function expireDraft(draftId: string): Promise<void> {
-  return atomic(async () => {
+/**
+ * Delete an expired, unsubmitted draft and its files unless an upload is busy.
+ * Returns false only when its files could not be removed now (`filesRemoved`);
+ * a busy draft is no failure and waits for the next cleanup.
+ */
+export function expireDraft(draftId: string): Promise<boolean> {
+  const expire = async () => {
     const [draft] = await q()
       .select()
       .from(drafts)
@@ -396,7 +400,8 @@ export function expireDraft(draftId: string): Promise<void> {
     for (const upload of await q().select().from(uploads).where(eq(uploads.draftId, draft.id)))
       removeFiles(upload);
     await q().delete(drafts).where(eq(drafts.id, draft.id));
-  });
+  };
+  return filesRemoved(() => atomic(expire));
 }
 
 /**
@@ -422,6 +427,7 @@ export async function expireUnattached(now: Date): Promise<number> {
       removeFiles(upload);
       await q().delete(uploads).where(eq(uploads.id, upload.id));
     } catch (error) {
+      // Wider than `filesRemoved`: an invalid key too must not keep the uploads after it.
       if (!(error instanceof Error && "code" in error)) throw error;
       failures += 1;
     }

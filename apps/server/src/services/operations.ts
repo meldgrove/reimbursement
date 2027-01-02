@@ -130,15 +130,7 @@ export async function deleteClaim(
   });
   // Evidence outside the database, so a restored backup can be purged again.
   logger.info({ reference: claim.id }, "claim_deleted");
-  try {
-    await retention.purgeClaim(claim.id);
-  } catch (error) {
-    const fileError = error instanceof Error && "syscall" in error;
-    if (!(error instanceof retention.ClaimBusy) && !fileError) throw error;
-    logger.error({ reference: claim.id }, "purge_failed");
-    return false;
-  }
-  return true;
+  return retention.purgeClaim(claim.id);
 }
 
 /**
